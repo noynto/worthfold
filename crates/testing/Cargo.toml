@@ -9,6 +9,7 @@ license.workspace = true
 anyhow = "1.0.104"
 asset = { package = "worthfold-asset", path = "../asset" }
 async-trait = "0.1.92"
+savings = { package = "worthfold-savings", path = "../savings" }
 loan = { package = "worthfold-loan", path = "../loan" }
 recurrence = { package = "worthfold-recurrence", path = "../recurrence" }
 shared = { package = "worthfold-shared", path = "../shared" }

@@ -11,6 +11,7 @@ asset = { package = "worthfold-asset", path = "../asset" }
 chrono = "0.4.45"
 rust_decimal = "1.43.0"
 service = { package = "worthfold-service", path = "../service" }
+savings = { package = "worthfold-savings", path = "../savings" }
 loan = { package = "worthfold-loan", path = "../loan" }
 recurrence = { package = "worthfold-recurrence", path = "../recurrence" }
 shared = { package = "worthfold-shared", path = "../shared" }

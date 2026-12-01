@@ -15,6 +15,9 @@
 {% if detail.is_loan %}
 {% include "partials/asset_loan.html" %}
 {% endif %}
+{% if detail.is_savings %}
+{% include "partials/asset_savings.html" %}
+{% endif %}
 
 {% if detail.has_transactions %}
 <a href="/assets/{{ detail.id }}/transactions" class="state-layer flex min-h-16 items-center gap-4 rounded-xl bg-surface-container-low px-6 py-4">

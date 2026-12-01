@@ -7,6 +7,7 @@ use chrono::NaiveDate;
 use loan::LoanProvider;
 use recurrence::RecurrenceProvider;
 use rust_decimal::Decimal;
+use savings::SavingsProvider;
 use service::budget::recommended_cushion;
 use service::forecast::{Forecast, forecast};
 use shared::TransactionId;
@@ -20,6 +21,7 @@ pub struct ReadForecast {
     pub asset_provider: Arc<dyn AssetProvider>,
     pub valuation_provider: Arc<dyn ValuationProvider>,
     pub loan_provider: Arc<dyn LoanProvider>,
+    pub savings_provider: Arc<dyn SavingsProvider>,
     pub transaction_provider: Arc<dyn TransactionProvider>,
     pub category_provider: Arc<dyn CategoryProvider>,
     pub budget_provider: Arc<dyn BudgetProvider>,
@@ -50,12 +52,19 @@ impl ReadForecast {
         let assets = self.asset_provider.read_all().await?;
         let loans = self.loan_provider.read_all().await?;
         let manual_valuations = self.valuation_provider.read_all().await?;
-        // Un prêt dont on connaît les conditions se valorise tout seul, et son échéance est un paiement prévu
-        // comme un autre : elle sort du compte, et seuls ses intérêts appauvrissent (le capital rembourse la dette).
+        // Un prêt ou un livret dont on connaît les conditions se valorise tout seul (calcul ou estimation), et son
+        // échéance ou son versement est un paiement prévu comme un autre.
+        let savings = self.savings_provider.read_all().await?;
         let valuations = service::loans::with_scheduled_valuations(
             &assets,
             &loans,
             &manual_valuations,
+            query.today,
+        );
+        let valuations = service::savings::with_estimated_valuations(
+            &assets,
+            &savings,
+            &valuations,
             query.today,
         );
         let transactions = self.transaction_provider.read_all().await?;
@@ -66,8 +75,21 @@ impl ReadForecast {
             &loans,
             &manual_valuations,
         ));
-        let principal_repaid =
+        payments.extend(service::savings::planned_payments(
+            &assets,
+            &savings,
+            &manual_valuations,
+            query.today,
+        ));
+        // Ce que les prêts et les livrets ajouteront au patrimoine : le capital remboursé baisse la dette, un versement
+        // fait grossir le livret (il sort d'un compte sans appauvrir), les intérêts versés enrichissent.
+        let mut other_changes =
             service::loans::principal_repaid_after(&loans, &manual_valuations, query.today);
+        other_changes.extend(service::savings::future_changes(
+            &savings,
+            &manual_valuations,
+            query.today,
+        ));
         let exceptions = self.recurrence_provider.read_exceptions().await?;
         let plan = self.budget_provider.read_savings_plan().await?;
 
@@ -120,7 +142,7 @@ impl ReadForecast {
                 &categories,
                 Money::new(start, currency),
                 net_worth,
-                &principal_repaid,
+                &other_changes,
                 query.today,
             ),
             cushion,
@@ -186,6 +208,7 @@ mod tests {
             window: Window::default(),
         };
         let output = ReadForecast {
+            savings_provider: Arc::new(testing::InMemorySavings::default()),
             loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: Arc::new(InMemoryAssets::with([
                 account("compte", AssetKind::BankAccount),
@@ -254,6 +277,7 @@ mod tests {
             .await
             .unwrap();
         let output = ReadForecast {
+            savings_provider: Arc::new(testing::InMemorySavings::default()),
             loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: Arc::new(InMemoryAssets::with([
                 account("compte", AssetKind::BankAccount),

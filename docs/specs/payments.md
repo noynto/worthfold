@@ -65,7 +65,7 @@ On peut corriger **une échéance précise** sans toucher au paiement :
 
 L'échéance doit exister : une date qui n'est pas une échéance du rythme est refusée. Une échéance déjà honorée n'a plus rien à corriger.
 
-Les échéances d'un [prêt](loans.md) dont on connaît le compte prélevé sont aussi des paiements prévus, sans être gérées ici : elles apparaissent dans le calendrier, et se corrigent depuis le prêt.
+Les échéances d'un [prêt](loans.md) dont on connaît le compte prélevé et les versements d'un [livret](savings.md) dont on connaît le compte d'origine sont aussi des paiements prévus, sans être gérés ici : ils apparaissent dans le calendrier, et se corrigent depuis le prêt ou le livret.
 
 ## Rapprochement avec le réel
 

@@ -62,7 +62,7 @@ Le versement suggéré pour un mois (`service::budget::savings_suggestion`) est 
 
 1. ce qu'il est **resté du mois**, moins ce qui a déjà été viré vers l'épargne ce mois-là ;
 2. ce que les **comptes courants contiennent au-delà du matelas** (leur solde du jour, d'après les dernières valorisations) ;
-3. la **place restante sous le plafond** du livret (plafond moins sa dernière valeur).
+3. la **place restante sous le plafond** du livret (plafond moins sa dernière valeur, ou sa valeur estimée si l'on a renseigné ses [conditions](savings.md)).
 
 Aucun de ces montants n'est négatif : un mois déficitaire, un compte sous le matelas ou un livret plein donnent « Rien à verser », avec la raison. Le plus petit des trois évite tout versement qui ferait passer sous le matelas ou au-dessus du plafond.
 

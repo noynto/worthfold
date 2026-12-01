@@ -58,6 +58,7 @@ fn app() -> Router {
         Arc::new(InMemoryBudget::default()),
         Arc::new(InMemoryRecurrence::default()),
         Arc::new(testing::InMemoryLoans::default()),
+        Arc::new(testing::InMemorySavings::default()),
         Arc::new(testing::InMemoryBank::default()),
         test_banks(),
         Arc::new(testing::StubPdfReader::default()),
@@ -1251,6 +1252,7 @@ fn bank_app() -> (Router, Arc<testing::FakeAggregator>) {
         Arc::new(InMemoryBudget::default()),
         Arc::new(InMemoryRecurrence::default()),
         Arc::new(testing::InMemoryLoans::default()),
+        Arc::new(testing::InMemorySavings::default()),
         Arc::new(testing::InMemoryBank::default()),
         test_banks(),
         Arc::new(testing::StubPdfReader::default()),
@@ -1429,6 +1431,7 @@ fn anonymous_app(configured: bool) -> (Router, Arc<testing::InMemoryAuth>) {
         Arc::new(InMemoryBudget::default()),
         Arc::new(InMemoryRecurrence::default()),
         Arc::new(testing::InMemoryLoans::default()),
+        Arc::new(testing::InMemorySavings::default()),
         Arc::new(testing::InMemoryBank::default()),
         test_banks(),
         Arc::new(testing::StubPdfReader::default()),
@@ -1687,6 +1690,7 @@ async fn changer_le_mot_de_passe_ferme_les_autres_sessions() {
         Arc::new(InMemoryBudget::default()),
         Arc::new(InMemoryRecurrence::default()),
         Arc::new(testing::InMemoryLoans::default()),
+        Arc::new(testing::InMemorySavings::default()),
         Arc::new(testing::InMemoryBank::default()),
         test_banks(),
         Arc::new(testing::StubPdfReader::default()),
@@ -1738,6 +1742,7 @@ fn exposed_app(url: &str) -> Router {
             Arc::new(InMemoryBudget::default()),
             Arc::new(InMemoryRecurrence::default()),
             Arc::new(testing::InMemoryLoans::default()),
+            Arc::new(testing::InMemorySavings::default()),
             Arc::new(testing::InMemoryBank::default()),
             test_banks(),
             Arc::new(testing::StubPdfReader::default()),
@@ -1835,6 +1840,7 @@ async fn un_client_qui_s_acharne_est_freine_sans_bloquer_le_proprietaire() {
             Arc::new(InMemoryBudget::default()),
             Arc::new(InMemoryRecurrence::default()),
             Arc::new(testing::InMemoryLoans::default()),
+            Arc::new(testing::InMemorySavings::default()),
             Arc::new(testing::InMemoryBank::default()),
             test_banks(),
             Arc::new(testing::StubPdfReader::default()),
@@ -2305,6 +2311,141 @@ async fn les_conditions_d_un_actif_qui_n_est_pas_un_pret_sont_refusees() {
         .oneshot(post(
             &format!("/assets/{account}/loan"),
             "principal=1000&annual_rate=0&months=10&first_payment_on=2026-02-05",
+            false,
+        ))
+        .await
+        .unwrap();
+    assert!(header_of(&refused, "location").contains("?error="));
+}
+
+#[tokio::test]
+async fn un_livret_aux_conditions_connues_s_estime_et_se_prevoit() {
+    let app = app();
+    let account = add_asset(&app, "bank_account").await;
+    app.clone()
+        .oneshot(post(
+            "/assets",
+            "name=Epargne&kind=savings_book&currency=EUR",
+            true,
+        ))
+        .await
+        .unwrap();
+    let list = body(app.clone().oneshot(get("/fragments/assets")).await.unwrap()).await;
+    let before_name = &list[..list.find("Epargne").expect("le livret est listé")];
+    let livret = before_name
+        .rsplit("href=\"/assets/")
+        .next()
+        .and_then(|rest| rest.split('"').next())
+        .unwrap()
+        .to_owned();
+    let today = chrono::Local::now()
+        .date_naive()
+        .format("%Y-%m-%d")
+        .to_string();
+
+    // Sans conditions, la page propose de les renseigner ; la page de saisie répond.
+    let page = body(
+        app.clone()
+            .oneshot(get(&format!("/assets/{livret}")))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert!(page.contains("Renseigner les conditions"), "{page}");
+    let form_page = app
+        .clone()
+        .oneshot(get(&format!("/assets/{livret}/savings")))
+        .await
+        .unwrap();
+    assert_eq!(form_page.status(), StatusCode::OK);
+    assert!(body(form_page).await.contains("Compte d'origine"));
+
+    // Refus : un taux illisible, un compte sans mot du libellé, un jour impossible.
+    for form in [
+        "annual_rate=beaucoup".to_owned(),
+        format!(
+            "annual_rate=1,5&monthly_deposit=200&deposit_day=5&source_account_id={account}&pattern="
+        ),
+        "annual_rate=1,5&monthly_deposit=200&deposit_day=40".to_owned(),
+    ] {
+        let refused = app
+            .clone()
+            .oneshot(post(&format!("/assets/{livret}/savings"), &form, false))
+            .await
+            .unwrap();
+        assert!(
+            header_of(&refused, "location").contains("?error="),
+            "{form}"
+        );
+    }
+
+    // Un solde saisi, puis des conditions valides : l'estimation part du solde.
+    app.clone()
+        .oneshot(post(
+            &format!("/assets/{livret}/valuations"),
+            &format!("amount=1000&valued_on={today}"),
+            false,
+        ))
+        .await
+        .unwrap();
+    let saved = app
+        .clone()
+        .oneshot(post(
+            &format!("/assets/{livret}/savings"),
+            &format!("annual_rate=1,5&monthly_deposit=200&deposit_day=5&ceiling=22950&source_account_id={account}&pattern=Livret+A"),
+            false,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(header_of(&saved, "location"), format!("/assets/{livret}"));
+    let page = body(
+        app.clone()
+            .oneshot(get(&format!("/assets/{livret}")))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert!(page.contains("Modifier les conditions"), "{page}");
+    assert!(page.contains("Estimé d"), "{page}");
+    assert!(!page.contains("Renseigner les conditions"), "{page}");
+
+    // Le versement est un paiement prévu : au calendrier, sans bouton de correction.
+    let payments = body(app.clone().oneshot(get("/payments")).await.unwrap()).await;
+    assert!(payments.contains("Versement Epargne"), "{payments}");
+    assert!(!payments.contains("/payments/livret-"), "{payments}");
+
+    // Retirer les conditions : le livret se valorise de nouveau à la main.
+    let removed = app
+        .clone()
+        .oneshot(post(&format!("/assets/{livret}/savings/delete"), "", false))
+        .await
+        .unwrap();
+    assert_eq!(header_of(&removed, "location"), format!("/assets/{livret}"));
+    let page = body(
+        app.clone()
+            .oneshot(get(&format!("/assets/{livret}")))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert!(page.contains("Renseigner les conditions"), "{page}");
+}
+
+#[tokio::test]
+async fn les_conditions_d_un_actif_qui_n_est_pas_un_livret_sont_refusees() {
+    let app = app();
+    let account = add_asset(&app, "bank_account").await;
+    let response = app
+        .clone()
+        .oneshot(get(&format!("/assets/{account}/savings")))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    let refused = app
+        .clone()
+        .oneshot(post(
+            &format!("/assets/{account}/savings"),
+            "annual_rate=1",
             false,
         ))
         .await

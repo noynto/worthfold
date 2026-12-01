@@ -133,7 +133,7 @@ pub fn variable_spending(
 }
 
 /// Le prévisionnel des comptes courants. `start_balance` : ce que contiennent les comptes courants
-/// aujourd'hui ; `net_worth` : le patrimoine net d'aujourd'hui, s'il est calculable ; `principal_repaid` : le
+/// aujourd'hui ; `net_worth` : le patrimoine net d'aujourd'hui, s'il est calculable ; `other_changes` : le
 /// capital que les échéances de prêt à venir remboursent, par date (la mensualité sort du compte, mais la dette
 /// baisse d'autant : seuls les intérêts appauvrissent).
 // Un paramètre par donnée lue : les regrouper dans une structure ne ferait que déplacer la liste.
@@ -145,7 +145,7 @@ pub fn forecast(
     categories: &[Category],
     start_balance: Money,
     net_worth: Option<Money>,
-    principal_repaid: &[(NaiveDate, Decimal)],
+    other_changes: &[(NaiveDate, Decimal)],
     today: NaiveDate,
 ) -> Forecast {
     let currency = start_balance.currency;
@@ -183,7 +183,7 @@ pub fn forecast(
     }
 
     let mut repaid_in: HashMap<NaiveDate, Decimal> = HashMap::new();
-    for (date, principal) in principal_repaid {
+    for (date, principal) in other_changes {
         *repaid_in.entry(month_start(*date)).or_default() += principal;
     }
     let mut repaid = Decimal::ZERO;

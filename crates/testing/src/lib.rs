@@ -16,6 +16,7 @@ use chrono::{DateTime, NaiveDate, Utc};
 use institution::{Institution, InstitutionProvider, PdfReader, PositionedWord};
 use loan::{Loan, LoanProvider};
 use recurrence::{ExceptionAction, PlannedPayment, RecurrenceProvider};
+use savings::{Savings, SavingsProvider};
 use shared::{
     AssetId, BankConnectionId, CategoryId, CategoryRuleId, PlannedPaymentId, TransactionId,
     ValuationId,
@@ -779,6 +780,44 @@ impl LoanProvider for InMemoryLoans {
 
     async fn delete(&self, asset_id: &AssetId) -> anyhow::Result<()> {
         self.0.lock().unwrap().retain(|l| &l.asset_id != asset_id);
+        Ok(())
+    }
+}
+
+#[derive(Default)]
+pub struct InMemorySavings(Mutex<Vec<Savings>>);
+
+impl InMemorySavings {
+    pub fn with(savings: impl IntoIterator<Item = Savings>) -> Self {
+        Self(Mutex::new(savings.into_iter().collect()))
+    }
+}
+
+#[async_trait]
+impl SavingsProvider for InMemorySavings {
+    async fn read_all(&self) -> anyhow::Result<Vec<Savings>> {
+        Ok(self.0.lock().unwrap().clone())
+    }
+
+    async fn read(&self, asset_id: &AssetId) -> anyhow::Result<Option<Savings>> {
+        Ok(self
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|s| &s.asset_id == asset_id)
+            .cloned())
+    }
+
+    async fn write(&self, savings: &Savings) -> anyhow::Result<()> {
+        let mut all = self.0.lock().unwrap();
+        all.retain(|s| s.asset_id != savings.asset_id);
+        all.push(savings.clone());
+        Ok(())
+    }
+
+    async fn delete(&self, asset_id: &AssetId) -> anyhow::Result<()> {
+        self.0.lock().unwrap().retain(|s| &s.asset_id != asset_id);
         Ok(())
     }
 }

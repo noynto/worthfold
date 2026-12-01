@@ -14,6 +14,7 @@ use super::AppState;
 use super::assets_page::AssetForm;
 use super::loans::{LoanView, loan_view};
 use super::reply::{Reply, not_found, render, technical_page};
+use super::savings::{SavingsView, savings_view};
 use super::views::{
     ErrorParams, bank_line, currency_options, date_label, freshness, iso_date, kind_options, today,
     with_flash_consumed,
@@ -53,6 +54,11 @@ struct AssetDetail {
     /// Un prêt montre ses conditions (ou propose de les renseigner) ; ceux dont on les connaît, leur tableau.
     is_loan: bool,
     loan: Option<LoanView>,
+    /// Un livret montre ses conditions (ou propose de les renseigner) et, si on les connaît, son estimation.
+    is_savings: bool,
+    savings: Option<SavingsView>,
+    /// « Estimé d'après le solde saisi le … », quand la valeur montrée est une estimation et non la dernière saisie.
+    estimate_note: Option<String>,
     kinds: Vec<(&'static str, &'static str)>,
     currencies: Vec<&'static str>,
 }
@@ -105,6 +111,13 @@ fn asset_detail(output: &read_asset::Output, today: NaiveDate) -> AssetDetail {
         })
         .collect();
     let loan = loan_view(output, today);
+    let savings = savings_view(output);
+    // Un livret dont l'estimation a bougé depuis la dernière saisie montre l'estimation, et le dit.
+    let estimate = output
+        .savings
+        .as_ref()
+        .and_then(|d| d.estimate)
+        .filter(|e| e.balance != e.anchor.balance);
     // Un prêt dont on connaît les conditions n'a plus de dernière valorisation à montrer : son capital restant dû se calcule.
     let (value, negative, valued_on, freshness) = match (&loan, output.loan.as_ref()) {
         (Some(view), Some(details)) if details.remaining.is_some() => (
@@ -116,6 +129,15 @@ fn asset_detail(output: &read_asset::Output, today: NaiveDate) -> AssetDetail {
             date_label(today),
             None,
         ),
+        _ if estimate.is_some() => {
+            let e = estimate.expect("vérifié");
+            (
+                format::money(&Money::new(e.balance, output.asset.currency)),
+                e.balance.is_sign_negative(),
+                date_label(today),
+                None,
+            )
+        }
         _ => (
             latest.map_or_else(|| "—".to_owned(), |v| format::money(&v.value)),
             latest.is_some_and(|v| v.value.amount.is_sign_negative()),
@@ -156,6 +178,14 @@ fn asset_detail(output: &read_asset::Output, today: NaiveDate) -> AssetDetail {
         },
         is_loan: output.asset.kind == AssetKind::Loan,
         loan,
+        is_savings: output.asset.kind == AssetKind::SavingsBook,
+        savings,
+        estimate_note: estimate.map(|e| {
+            format!(
+                "Estimé d'après le solde saisi le {}",
+                date_label(e.anchor.on)
+            )
+        }),
         kinds: kind_options(),
         currencies: currency_options(),
     }

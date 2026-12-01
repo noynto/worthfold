@@ -17,6 +17,7 @@ crates/
 ├── budget/          domaine du budget : Envelope, SavingsPlan, mois, trait BudgetProvider
 ├── auth/            domaine de l'authentification : Credential, Session, Throttle, traits AuthProvider et PasswordHasher
 ├── bank/            domaine de la connexion bancaire : BankConnection, BankAccount, traits BankConnectionProvider et BankAggregator (le port de l'agrégateur)
+├── savings/         domaine de l'épargne : Savings (conditions d'un livret), Anchor, Movement, `Savings::simulate` (intérêts par quinzaine), trait SavingsProvider
 ├── loan/            domaine des prêts : Loan (conditions), Anchor, Installment, `Loan::schedule`, trait LoanProvider
 ├── recurrence/      domaine des paiements prévus : PlannedPayment, Schedule, Amount, Window, `occurrences`, trait RecurrenceProvider
 ├── service/         règles pures qui croisent plusieurs domaines
@@ -32,9 +33,9 @@ crates/
 ```
 bootstrap (binaire) ──▶ server ─────────┐
         │                               ▼
-        ├──────────────────────────▶ application ──▶ service ──▶ asset, valuation, transaction, category, institution, budget, loan, recurrence, bank, auth, shared
+        ├──────────────────────────▶ application ──▶ service ──▶ asset, valuation, transaction, category, institution, budget, loan, savings, recurrence, bank, auth, shared
         │
-        └──▶ infrastructure ──▶ asset, valuation, transaction, category, institution, budget, loan, recurrence, bank, auth, shared
+        └──▶ infrastructure ──▶ asset, valuation, transaction, category, institution, budget, loan, savings, recurrence, bank, auth, shared
 ```
 
 - `asset`, `valuation` et `shared` ne dépendent d'aucune bibliothèque technique : ni sqlx, ni axum.
@@ -81,11 +82,11 @@ impl RecordValuation {
 - L'`Output` porte tout ce dont l'appelant a besoin (`ReadAsset` rend l'actif et son historique trié, du plus récent au plus ancien).
 - `UseCaseError::Refusal(String)` : un refus de règle métier, avec un message en français prêt à être affiché. `UseCaseError::Technical(anyhow::Error)` : une panne, convertie automatiquement par `?`.
 
-Cas d'usage actuels : `AddAsset`, `ReadAsset`, `UpdateAsset`, `DeleteAsset`, `RecordValuation`, `DeleteValuation`, `ReadNetWorth`, `ReadNetWorthHistory`, `ImportTransactions`, `ReadTransactions`, `ReadCategories`, `AddCategory`, `AddDefaultCategories`, `DeleteCategory`, `AddCategoryRule`, `DeleteCategoryRule`, `ApplyCategoryRules`, `CategorizeTransaction`, `ReadBudget`, `SetEnvelope`, `SaveSavingsPlan`, `ReadPlannedPayments`, `AddPlannedPayment`, `DeletePlannedPayment`, `AddAmountStep`, `SetOccurrenceException`, `AcceptRecurrenceSuggestion`, `SaveLoan`, `DeleteLoan`.
+Cas d'usage actuels : `AddAsset`, `ReadAsset`, `UpdateAsset`, `DeleteAsset`, `RecordValuation`, `DeleteValuation`, `ReadNetWorth`, `ReadNetWorthHistory`, `ImportTransactions`, `ReadTransactions`, `ReadCategories`, `AddCategory`, `AddDefaultCategories`, `DeleteCategory`, `AddCategoryRule`, `DeleteCategoryRule`, `ApplyCategoryRules`, `CategorizeTransaction`, `ReadBudget`, `SetEnvelope`, `SaveSavingsPlan`, `ReadPlannedPayments`, `AddPlannedPayment`, `DeletePlannedPayment`, `AddAmountStep`, `SetOccurrenceException`, `AcceptRecurrenceSuggestion`, `SaveLoan`, `DeleteLoan`, `SaveSavings`, `DeleteSavings`.
 
 ## Services (`service`)
 
-Des fonctions pures qui reçoivent des objets déjà lus et rendent une valeur : `latest_valuation`, `net_worth`, `breakdown` (avoirs et dettes), `net_worth_history`, `bank_csv::parse` (lecture d'un relevé CSV selon le format de la banque), `bank_pdf::parse` (lecture d'un relevé PDF à partir de mots positionnés, avec contrôle des soldes) et `transactions::new_transactions` (les opérations pas encore connues du compte) `transactions::rule_assignments` (les catégories que les règles donnent aux opérations sans catégorie) `budget` (synthèse d'un mois, état des enveloppes, matelas évalué, versement d'épargne suggéré) `loans` (valorisations calculées d'un prêt, son échéance comme paiement prévu, capital remboursé à venir) et `recurrence` (reconnaître un paiement dans les relevés, montant observé, rapprochement des échéances avec les opérations, calendrier, détection). Le dépliage d'un paiement en échéances (`recurrence::occurrences`) ne croise aucun autre domaine : il vit avec lui. Elles ne lisent ni la base, ni l'horloge (la date est un paramètre), et se testent sans doublure.
+Des fonctions pures qui reçoivent des objets déjà lus et rendent une valeur : `latest_valuation`, `net_worth`, `breakdown` (avoirs et dettes), `net_worth_history`, `bank_csv::parse` (lecture d'un relevé CSV selon le format de la banque), `bank_pdf::parse` (lecture d'un relevé PDF à partir de mots positionnés, avec contrôle des soldes) et `transactions::new_transactions` (les opérations pas encore connues du compte) `transactions::rule_assignments` (les catégories que les règles donnent aux opérations sans catégorie) `budget` (synthèse d'un mois, état des enveloppes, matelas évalué, versement d'épargne suggéré) `loans` (valorisations calculées d'un prêt, son échéance comme paiement prévu, capital remboursé à venir) `savings` (valorisations estimées d'un livret, son versement comme paiement prévu, ce qu'il ajoutera au patrimoine) et `recurrence` (reconnaître un paiement dans les relevés, montant observé, rapprochement des échéances avec les opérations, calendrier, détection). Le dépliage d'un paiement en échéances (`recurrence::occurrences`) ne croise aucun autre domaine : il vit avec lui. Elles ne lisent ni la base, ni l'horloge (la date est un paramètre), et se testent sans doublure.
 
 ## La date du jour
 
@@ -95,7 +96,7 @@ Côté web, `handlers::today()` est la seule lecture de la date du jour : chaque
 
 ## Infrastructure
 
-`PersistedAssets`, `PersistedValuations`, `PersistedTransactions`, `PersistedCategories`, `PersistedBudget`, `PersistedLoans` et `PersistedRecurrence` implémentent les providers avec sqlx. Les requêtes sont écrites en SQL, avec des paramètres `?` : aucune valeur n'est concaténée dans une requête. Voir [Développement](development.md#base-de-données).
+`PersistedAssets`, `PersistedValuations`, `PersistedTransactions`, `PersistedCategories`, `PersistedBudget`, `PersistedLoans`, `PersistedSavings` et `PersistedRecurrence` implémentent les providers avec sqlx. Les requêtes sont écrites en SQL, avec des paramètres `?` : aucune valeur n'est concaténée dans une requête. Voir [Développement](development.md#base-de-données).
 
 ## Handlers (`server`)
 

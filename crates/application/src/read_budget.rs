@@ -4,6 +4,7 @@ use asset::{Asset, AssetKind, AssetProvider};
 use budget::{BudgetProvider, SavingsPlan, month_start};
 use category::{Category, CategoryKind, CategoryProvider};
 use chrono::NaiveDate;
+use savings::SavingsProvider;
 use service::budget::{
     Cushion, EnvelopeStatus, MonthSummary, SavingsSuggestion, envelope_statuses, month_summary,
     recommended_cushion, savings_suggestion,
@@ -17,6 +18,7 @@ use crate::UseCaseError;
 pub struct ReadBudget {
     pub asset_provider: Arc<dyn AssetProvider>,
     pub valuation_provider: Arc<dyn ValuationProvider>,
+    pub savings_provider: Arc<dyn SavingsProvider>,
     pub transaction_provider: Arc<dyn TransactionProvider>,
     pub category_provider: Arc<dyn CategoryProvider>,
     pub budget_provider: Arc<dyn BudgetProvider>,
@@ -88,7 +90,13 @@ impl ReadBudget {
                     // Le livret a disparu sans que le réglage soit nettoyé : on le traite comme non réglé.
                     None => None,
                     Some(destination) => {
-                        let valuations = self.valuation_provider.read_all().await?;
+                        // Le livret de destination s'estime depuis sa dernière valeur saisie, s'il a des conditions.
+                        let valuations = service::savings::with_estimated_valuations(
+                            &assets,
+                            &self.savings_provider.read_all().await?,
+                            &self.valuation_provider.read_all().await?,
+                            query.today,
+                        );
                         let balance = |asset: &Asset| {
                             service::latest_valuation(asset, &valuations, query.today)
                                 .map_or(rust_decimal::Decimal::ZERO, |v| v.value.amount)
@@ -207,6 +215,7 @@ mod tests {
             transaction(day(2026, 10, 28), -800, "courses"),
         ];
         ReadBudget {
+            savings_provider: Arc::new(testing::InMemorySavings::default()),
             asset_provider: Arc::new(InMemoryAssets::with([
                 asset("compte", AssetKind::BankAccount),
                 asset("livret", AssetKind::SavingsBook),

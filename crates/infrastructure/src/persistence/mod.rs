@@ -6,6 +6,7 @@ mod persisted_categories;
 mod persisted_institutions;
 mod persisted_loans;
 mod persisted_recurrence;
+mod persisted_savings;
 mod persisted_transactions;
 mod persisted_valuations;
 
@@ -24,6 +25,7 @@ pub use persisted_categories::PersistedCategories;
 pub use persisted_institutions::PersistedInstitutions;
 pub use persisted_loans::PersistedLoans;
 pub use persisted_recurrence::PersistedRecurrence;
+pub use persisted_savings::PersistedSavings;
 pub use persisted_transactions::PersistedTransactions;
 pub use persisted_valuations::PersistedValuations;
 

@@ -5,7 +5,7 @@
   <h1 class="mt-1 break-words text-headline-small">{{ detail.name }}</h1>
   <p class="mt-4 text-display-medium font-medium tabular-nums {% if detail.negative %}text-error{% endif %}">{{ detail.value }}</p>
   <p class="mt-1 text-label-medium text-on-surface-variant">
-    {% if !detail.valued_on.is_empty() %}Valeur du {{ detail.valued_on }}{% endif %}
-    {% if let Some(freshness) = detail.freshness %}<span class="text-tertiary">{% if !detail.valued_on.is_empty() %} · {% endif %}{{ freshness }}</span>{% endif %}
+    {% if let Some(note) = detail.estimate_note %}{{ note }}{% else if !detail.valued_on.is_empty() %}Valeur du {{ detail.valued_on }}{% endif %}
+    {% if let Some(freshness) = detail.freshness %}<span class="text-tertiary">{% if !detail.valued_on.is_empty() || detail.estimate_note.is_some() %} · {% endif %}{{ freshness }}</span>{% endif %}
   </p>
 </section>

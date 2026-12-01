@@ -1,0 +1,47 @@
+{# Les conditions d'un livret, son estimation et ses prochains mouvements. Se recharge seul sur `worth-changed`
+   (même route que l'en-tête, `hx-select` en extrait sa partie). #}
+<section id="asset-savings" class="rounded-xl bg-surface-container-low p-4 md:p-6" aria-labelledby="savings-title" hx-get="/fragments/assets/{{ detail.id }}" hx-select="#asset-savings" hx-trigger="worth-changed from:body" hx-swap="outerHTML">
+  <h2 id="savings-title" class="px-2 text-title-medium">Conditions du livret</h2>
+  {% if let Some(savings) = detail.savings %}
+  <dl class="mt-3 grid gap-x-6 gap-y-3 px-2 sm:grid-cols-2">
+    <div><dt class="text-label-medium text-on-surface-variant">Taux</dt><dd class="text-body-large tabular-nums">{{ savings.rate }}</dd></div>
+    <div><dt class="text-label-medium text-on-surface-variant">Versement régulier</dt><dd class="text-body-large tabular-nums">{% if let Some(deposit) = savings.deposit %}{{ deposit }}{% else %}Aucun{% endif %}</dd></div>
+    {% if let Some(ceiling) = savings.ceiling %}
+    <div><dt class="text-label-medium text-on-surface-variant">Plafond</dt><dd class="text-body-large tabular-nums">{{ ceiling }}</dd></div>
+    {% endif %}
+    {% if let Some(account) = savings.account %}
+    <div><dt class="text-label-medium text-on-surface-variant">Versé depuis</dt><dd class="text-body-large">{{ account }}{% if let Some(pattern) = savings.pattern %} · libellé contenant « {{ pattern }} »{% endif %}</dd></div>
+    {% endif %}
+  </dl>
+  {% if let Some(note) = savings.ceiling_note %}<p class="mt-3 px-2 text-body-medium text-tertiary">{{ note }}</p>{% endif %}
+  {% if let Some(basis) = savings.basis %}<p class="mt-3 px-2 text-body-medium text-on-surface-variant">{{ basis }}{% if let Some(accrued) = savings.accrued %} {{ accrued }}.{% endif %}</p>{% else %}<p class="mt-3 px-2 text-body-medium text-on-surface-variant">Saisis le solde du livret ci-dessous : l'estimation en part.</p>{% endif %}
+  <div class="mt-4 flex flex-wrap items-center gap-3 px-2">
+    <a href="/assets/{{ detail.id }}/savings" class="btn-tonal">Modifier les conditions</a>
+    <form method="post" action="/assets/{{ detail.id }}/savings/delete"
+          hx-post="/assets/{{ detail.id }}/savings/delete" hx-target="#error-savings-delete" hx-swap="innerHTML" hx-disabled-elt="find button"
+          hx-confirm="{{ savings.delete_confirm }}">
+      <button class="btn-text-error">Retirer les conditions</button>
+    </form>
+  </div>
+  <p id="error-savings-delete" role="alert" class="mt-3 rounded-lg bg-error-container px-4 py-3 text-body-medium text-on-error-container empty:hidden"></p>
+  {% if !savings.upcoming.is_empty() %}
+  <details class="mt-4">
+    <summary class="state-layer inline-flex min-h-12 cursor-pointer list-none items-center rounded-md px-2 text-label-large text-primary [&::-webkit-details-marker]:hidden">Versements et intérêts à venir ({{ savings.upcoming.len() }})</summary>
+    <ol class="divide-y divide-outline-variant">
+      {% for row in savings.upcoming %}
+      <li class="flex items-center gap-4 px-2 py-2">
+        <span class="w-24 shrink-0 text-body-medium tabular-nums text-on-surface-variant">{{ row.date }}</span>
+        <span class="grow text-body-large">{{ row.label }}</span>
+        <span class="text-title-medium tabular-nums">{{ row.amount }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+  </details>
+  {% endif %}
+  {% else %}
+  <p class="mt-1 px-2 text-body-medium text-on-surface-variant">Renseigne le taux et, si tu en as un, ton versement régulier : la valeur du livret s'estime entre deux saisies, et se projette dans les prévisions.</p>
+  <div class="mt-4 px-2">
+    <a href="/assets/{{ detail.id }}/savings" class="btn-filled">Renseigner les conditions</a>
+  </div>
+  {% endif %}
+</section>

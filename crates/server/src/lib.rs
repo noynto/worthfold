@@ -75,6 +75,14 @@ pub fn router_exposed(use_cases: Arc<UseCases>, exposure: Exposure) -> Router {
         )
         .route("/assets/{id}/loan/delete", post(handlers::post_loan_delete))
         .route(
+            "/assets/{id}/savings",
+            get(handlers::get_savings_page).post(handlers::post_savings),
+        )
+        .route(
+            "/assets/{id}/savings/delete",
+            post(handlers::post_savings_delete),
+        )
+        .route(
             "/assets/{id}/transactions",
             get(handlers::get_transactions_page),
         )

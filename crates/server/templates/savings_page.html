@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Conditions du livret · worthfold{% endblock %}
+{% block content %}
+
+<div class="flex items-center gap-2">
+  <a href="/assets/{{ id }}" class="state-layer inline-flex min-h-12 items-center rounded-full px-4 text-label-large text-primary">← {{ name }}</a>
+</div>
+
+<h1 class="px-2 text-headline-small">Conditions du livret</h1>
+<p class="px-2 text-body-medium text-on-surface-variant">Avec le taux et le versement régulier, la valeur du livret s'estime entre deux saisies, et se projette dans les prévisions. Les intérêts suivent la règle des livrets réglementés : calculés par quinzaine, ajoutés au livret le 31 décembre. Une valeur que tu saisis reste la référence : l'estimation repart de là.</p>
+
+{# Erreur d'un formulaire envoyé sans JavaScript (avec htmx, elle s'affiche sous le formulaire). #}
+{% if let Some(error) = error %}
+<p role="alert" class="rounded-lg bg-error-container px-4 py-3 text-body-medium text-on-error-container">{{ error }}</p>
+{% endif %}
+
+<form class="flex flex-col gap-4" method="post" action="/assets/{{ id }}/savings"
+      hx-post="/assets/{{ id }}/savings" hx-target="#error-savings" hx-swap="innerHTML" hx-disabled-elt="find button">
+  <section class="rounded-xl bg-surface-container-low p-4 md:p-6" aria-labelledby="terms-title">
+    <h2 id="terms-title" class="px-2 pb-4 text-title-medium">Le livret</h2>
+    <div class="grid gap-3 md:grid-cols-2 md:items-start">
+      <label class="field-label">Taux annuel (%)
+        <input class="field" name="annual_rate" inputmode="decimal" placeholder="1,5" value="{{ rate }}" required>
+      </label>
+      <label class="field-label">Plafond de dépôt (€)
+        <input class="field" name="ceiling" inputmode="decimal" placeholder="22 950" value="{{ ceiling }}">
+        <span class="text-body-small text-on-surface-variant">Facultatif. Les versements s'arrêtent quand il est atteint (les intérêts, eux, le dépassent).</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="rounded-xl bg-surface-container-low p-4 md:p-6" aria-labelledby="deposit-title">
+    <h2 id="deposit-title" class="px-2 pb-1 text-title-medium">Le versement régulier</h2>
+    <p class="px-2 pb-4 text-body-medium text-on-surface-variant">Facultatif. Avec le compte d'où part le virement, il apparaît dans les paiements prévus : reconnu dans les relevés, repéré s'il manque, et déduit du compte dans les prévisions (le livret grossit d'autant).</p>
+    <div class="grid gap-3 md:grid-cols-2 md:items-start">
+      <label class="field-label">Versement par mois (€)
+        <input class="field" name="monthly_deposit" inputmode="decimal" placeholder="200" value="{{ deposit }}">
+      </label>
+      <label class="field-label">Jour du versement
+        <input class="field" name="deposit_day" inputmode="numeric" placeholder="5" value="{{ day }}">
+      </label>
+      <label class="field-label">Compte d'origine
+        <select class="field" name="source_account_id">
+          <option value="">Aucun</option>
+          {% for account in accounts %}<option value="{{ account.0 }}"{% if account.0 == source_account_id %} selected{% endif %}>{{ account.1 }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field-label">Mot du libellé
+        <input class="field" name="pattern" placeholder="livret a" value="{{ pattern }}" maxlength="100">
+        <span class="text-body-small text-on-surface-variant">Un mot que la banque écrit sur ce virement. Obligatoire avec un compte.</span>
+      </label>
+    </div>
+  </section>
+
+  <p id="error-savings" role="alert" class="rounded-lg bg-error-container px-4 py-3 text-body-medium text-on-error-container empty:hidden"></p>
+  <div class="flex flex-wrap items-center gap-3 px-2">
+    <button class="btn-filled">Enregistrer les conditions</button>
+    <a href="/assets/{{ id }}" class="btn-text">Annuler</a>
+  </div>
+</form>
+{% endblock %}

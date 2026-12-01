@@ -3583,6 +3583,7 @@ dependencies = [
  "worthfold-institution",
  "worthfold-loan",
  "worthfold-recurrence",
+ "worthfold-savings",
  "worthfold-service",
  "worthfold-shared",
  "worthfold-testing",
@@ -3685,6 +3686,7 @@ dependencies = [
  "worthfold-institution",
  "worthfold-loan",
  "worthfold-recurrence",
+ "worthfold-savings",
  "worthfold-shared",
  "worthfold-transaction",
  "worthfold-valuation",
@@ -3721,6 +3723,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "worthfold-savings"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "chrono",
+ "rust_decimal",
+ "worthfold-shared",
+]
+
+[[package]]
 name = "worthfold-server"
 version = "0.1.0"
 dependencies = [
@@ -3744,6 +3757,7 @@ dependencies = [
  "worthfold-institution",
  "worthfold-loan",
  "worthfold-recurrence",
+ "worthfold-savings",
  "worthfold-shared",
  "worthfold-testing",
  "worthfold-valuation",
@@ -3762,6 +3776,7 @@ dependencies = [
  "worthfold-institution",
  "worthfold-loan",
  "worthfold-recurrence",
+ "worthfold-savings",
  "worthfold-shared",
  "worthfold-transaction",
  "worthfold-valuation",
@@ -3792,6 +3807,7 @@ dependencies = [
  "worthfold-institution",
  "worthfold-loan",
  "worthfold-recurrence",
+ "worthfold-savings",
  "worthfold-shared",
  "worthfold-transaction",
  "worthfold-valuation",

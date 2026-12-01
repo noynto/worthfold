@@ -2,5 +2,6 @@
    de valorisation ; chacun redemande ce fragment et n'en garde que sa partie (`hx-select`). #}
 {% include "partials/asset_header.html" %}
 {% if detail.is_loan %}{% include "partials/asset_loan.html" %}{% endif %}
+{% if detail.is_savings %}{% include "partials/asset_savings.html" %}{% endif %}
 {% include "partials/asset_history.html" %}
 {% include "partials/asset_manage.html" %}

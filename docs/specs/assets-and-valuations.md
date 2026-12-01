@@ -50,6 +50,10 @@ Une valorisation est la valeur d'un actif à une date.
 - Supprimer la seule valorisation d'un actif le rend « jamais valorisé », et sa devise et son sens redeviennent modifiables.
 - Une valorisation ne se supprime que depuis la page de son propre actif : désignée depuis un autre actif (lien périmé ou forgé), elle est traitée comme absente.
 
+## Livrets d'épargne
+
+Un livret se valorise à la main. En renseignant ses conditions (taux, versement régulier, plafond), sa valeur s'estime entre deux saisies : voir [Épargne](savings.md). Une valeur saisie reste la référence.
+
 ## Prêts
 
 - On saisit **le capital restant dû, en positif** : `182 340`. Il est enregistré en négatif (`−182 340`) et vient en déduction du patrimoine.

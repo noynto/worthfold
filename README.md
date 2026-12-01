@@ -89,6 +89,7 @@ Détails dans [Développement](docs/tech/development.md).
 | [Catégories et règles](docs/specs/categories.md) | Catégories et leur sens, règles d'affectation par libellé, classement à l'import, à la demande et à la main |
 | [Budget et épargne](docs/specs/budget.md) | Synthèse du mois, enveloppes par catégorie, matelas de sécurité évalué, versement d'épargne suggéré |
 | [Prêts](docs/specs/loans.md) | Conditions d'un crédit (capital, taux, durée), tableau d'amortissement, capital restant dû calculé, valeur saisie qui l'emporte, échéance prévue et rapprochée des relevés |
+| [Épargne](docs/specs/savings.md) | Conditions d'un livret (taux, versement régulier, plafond), intérêts par quinzaine versés le 31 décembre, valeur estimée entre deux saisies, versement prévu et rapproché des relevés |
 | [Paiements prévus](docs/specs/payments.md) | Rythmes, montants par paliers et révisions, exceptions, rapprochement avec les relevés, suggestions détectées |
 | [Banques et formats de relevé](docs/specs/banks.md) | Une banque dit comment décoder ses exports CSV (encodage, séparateur, colonnes, dates, montants) et ses relevés PDF (colonnes par position, soldes vérifiés) ; rattachement des comptes |
 | [Connexion bancaire](docs/specs/bank.md) | EnableBanking : consentement de 90 jours, rattachement des comptes, lecture des opérations et du solde, renouvellement, tâche planifiée |

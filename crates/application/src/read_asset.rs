@@ -5,6 +5,7 @@ use chrono::NaiveDate;
 use institution::InstitutionProvider;
 use loan::{Installment, Loan, LoanProvider};
 use rust_decimal::Decimal;
+use savings::{Movement, Savings, SavingsProvider};
 use shared::AssetId;
 use valuation::{Valuation, ValuationProvider};
 
@@ -14,6 +15,7 @@ pub struct ReadAsset {
     pub asset_provider: Arc<dyn AssetProvider>,
     pub valuation_provider: Arc<dyn ValuationProvider>,
     pub loan_provider: Arc<dyn LoanProvider>,
+    pub savings_provider: Arc<dyn SavingsProvider>,
     pub institution_provider: Arc<dyn InstitutionProvider>,
 }
 
@@ -33,8 +35,19 @@ pub struct Output {
     pub bank_names: Vec<String>,
     /// Les conditions du prêt et son tableau d'amortissement, pour un prêt dont on les connaît.
     pub loan: Option<LoanDetails>,
-    /// Les comptes bancaires où un prêt peut être prélevé (de la devise du prêt) : pour un prêt seulement.
+    /// Les conditions du livret et son estimation, pour un livret dont on les connaît.
+    pub savings: Option<SavingsDetails>,
+    /// Les comptes bancaires où un prêt peut être prélevé ou d'où part le versement d'un livret (de la devise de
+    /// l'actif) : pour un prêt ou un livret seulement.
     pub accounts: Vec<Asset>,
+}
+
+pub struct SavingsDetails {
+    pub savings: Savings,
+    /// L'estimation d'aujourd'hui, à partir de la dernière valeur saisie (absente sans valeur saisie).
+    pub estimate: Option<service::savings::Estimate>,
+    /// Les versements et intérêts à venir, des plus proches aux plus lointains (une année au plus).
+    pub upcoming: Vec<Movement>,
 }
 
 pub struct LoanDetails {
@@ -70,8 +83,12 @@ impl ReadAsset {
             .into_iter()
             .map(|i| i.name)
             .collect();
-        let (loan, accounts) = if asset.kind == AssetKind::Loan {
-            let loan = self.loan_provider.read(&asset.id).await?;
+        let (loan, accounts) = if matches!(asset.kind, AssetKind::Loan | AssetKind::SavingsBook) {
+            let loan = if asset.kind == AssetKind::Loan {
+                self.loan_provider.read(&asset.id).await?
+            } else {
+                None
+            };
             let accounts = self
                 .asset_provider
                 .read_all()
@@ -92,11 +109,30 @@ impl ReadAsset {
                 loan,
             }
         });
+        let savings = if asset.kind == AssetKind::SavingsBook {
+            self.savings_provider.read(&asset.id).await?
+        } else {
+            None
+        };
+        let savings = savings.map(|savings| {
+            // Les valorisations saisies à la main, de la plus ancienne à la plus récente : les points de départ.
+            let manual: Vec<Valuation> = valuations.iter().rev().cloned().collect();
+            let horizon = query.today + chrono::Days::new(365);
+            SavingsDetails {
+                estimate: service::savings::estimate(&savings, &manual, query.today),
+                upcoming: service::savings::movements_after(&savings, &manual, query.today)
+                    .into_iter()
+                    .filter(|m| m.on <= horizon)
+                    .collect(),
+                savings,
+            }
+        });
         Ok(Output {
             asset,
             valuations,
             bank_names,
             loan,
+            savings,
             accounts,
         })
     }
@@ -138,6 +174,7 @@ mod tests {
             valuation("a", 120, 5),
         ];
         let use_case = ReadAsset {
+            savings_provider: Arc::new(testing::InMemorySavings::default()),
             loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: Arc::new(InMemoryAssets::with([asset])),
             valuation_provider: Arc::new(InMemoryValuations::with(valuations)),
@@ -162,6 +199,7 @@ mod tests {
     #[tokio::test]
     async fn refuse_un_actif_inconnu() {
         let use_case = ReadAsset {
+            savings_provider: Arc::new(testing::InMemorySavings::default()),
             loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: Arc::new(InMemoryAssets::default()),
             valuation_provider: Arc::new(InMemoryValuations::default()),

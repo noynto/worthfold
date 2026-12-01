@@ -5,6 +5,7 @@ use bank::BankConnectionProvider;
 use budget::BudgetProvider;
 use loan::LoanProvider;
 use recurrence::RecurrenceProvider;
+use savings::SavingsProvider;
 use shared::AssetId;
 use transaction::TransactionProvider;
 use valuation::ValuationProvider;
@@ -18,6 +19,7 @@ pub struct DeleteAsset {
     pub budget_provider: Arc<dyn BudgetProvider>,
     pub recurrence_provider: Arc<dyn RecurrenceProvider>,
     pub loan_provider: Arc<dyn LoanProvider>,
+    pub savings_provider: Arc<dyn SavingsProvider>,
     pub bank_provider: Arc<dyn BankConnectionProvider>,
 }
 
@@ -57,6 +59,15 @@ impl DeleteAsset {
             }
         }
         self.loan_provider.delete(&asset.id).await?;
+        // Idem pour un livret : son compte d'origine supprimé, il reste sans versement ; supprimé, il emporte ses conditions.
+        for mut savings in self.savings_provider.read_all().await? {
+            if savings.source_account_id.as_ref() == Some(&asset.id) {
+                savings.source_account_id = None;
+                savings.pattern = None;
+                self.savings_provider.write(&savings).await?;
+            }
+        }
+        self.savings_provider.delete(&asset.id).await?;
         self.bank_provider.unlink_asset(&asset.id).await?;
         self.recurrence_provider
             .delete_of_account(&asset.id)
@@ -101,6 +112,7 @@ mod tests {
         let valuations = Arc::new(InMemoryValuations::with([valuation("a"), valuation("b")]));
 
         DeleteAsset {
+            savings_provider: Arc::new(testing::InMemorySavings::default()),
             loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: assets.clone(),
             valuation_provider: valuations.clone(),
@@ -129,6 +141,7 @@ mod tests {
     #[tokio::test]
     async fn refuse_un_actif_inconnu() {
         let use_case = DeleteAsset {
+            savings_provider: Arc::new(testing::InMemorySavings::default()),
             loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: Arc::new(InMemoryAssets::default()),
             valuation_provider: Arc::new(InMemoryValuations::default()),
@@ -163,6 +176,7 @@ mod tests {
             cushion_override: None,
         };
         let delete = |budget: Arc<InMemoryBudget>| DeleteAsset {
+            savings_provider: Arc::new(testing::InMemorySavings::default()),
             loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: Arc::new(InMemoryAssets::with([book.clone()])),
             valuation_provider: Arc::new(InMemoryValuations::default()),

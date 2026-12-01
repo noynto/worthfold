@@ -5,6 +5,7 @@ use category::{Category, CategoryProvider};
 use chrono::NaiveDate;
 use loan::LoanProvider;
 use recurrence::{PlannedPayment, RecurrenceProvider};
+use savings::SavingsProvider;
 use service::recurrence::{CalendarLine, Suggestion, calendar, detect};
 use shared::PlannedPaymentId;
 use transaction::TransactionProvider;
@@ -15,6 +16,7 @@ use crate::UseCaseError;
 pub struct ReadPlannedPayments {
     pub asset_provider: Arc<dyn AssetProvider>,
     pub loan_provider: Arc<dyn LoanProvider>,
+    pub savings_provider: Arc<dyn SavingsProvider>,
     pub valuation_provider: Arc<dyn ValuationProvider>,
     pub category_provider: Arc<dyn CategoryProvider>,
     pub transaction_provider: Arc<dyn TransactionProvider>,
@@ -33,9 +35,9 @@ pub struct Query {
 pub struct Output {
     /// Les paiements prévus, du plus ancien au plus récent.
     pub payments: Vec<PlannedPayment>,
-    /// Les échéances des prêts (mensualité et assurance prélevées sur leur compte) : des paiements prévus que l'on ne
-    /// modifie pas ici, mais depuis le prêt. Elles figurent dans le calendrier.
-    pub loan_payments: Vec<PlannedPayment>,
+    /// Les échéances des prêts (mensualité et assurance) et les versements des livrets, prélevés sur leur compte :
+    /// des paiements prévus que l'on ne modifie pas ici, mais depuis le prêt ou le livret. Ils figurent dans le calendrier.
+    pub linked_payments: Vec<PlannedPayment>,
     /// Les échéances autour d'aujourd'hui, par date, rapprochées des opérations réelles.
     pub calendar: Vec<CalendarLine>,
     /// Les échéances qui ont une exception (sautée ou changée) : paiement et date.
@@ -51,16 +53,23 @@ impl ReadPlannedPayments {
     pub async fn handle(&self, query: Query) -> Result<Output, UseCaseError> {
         let payments = self.recurrence_provider.read_all().await?;
         let assets = self.asset_provider.read_all().await?;
-        let loan_payments = service::loans::planned_payments(
+        let valuations = self.valuation_provider.read_all().await?;
+        let mut linked_payments = service::loans::planned_payments(
             &assets,
             &self.loan_provider.read_all().await?,
-            &self.valuation_provider.read_all().await?,
+            &valuations,
         );
+        linked_payments.extend(service::savings::planned_payments(
+            &assets,
+            &self.savings_provider.read_all().await?,
+            &valuations,
+            query.today,
+        ));
         let exceptions = self.recurrence_provider.read_exceptions().await?;
         let transactions = self.transaction_provider.read_all().await?;
         let categories = self.category_provider.read_all().await?;
         let all_payments: Vec<PlannedPayment> =
-            payments.iter().chain(&loan_payments).cloned().collect();
+            payments.iter().chain(&linked_payments).cloned().collect();
         let accounts = assets
             .into_iter()
             .filter(|a| a.kind == AssetKind::BankAccount)
@@ -80,7 +89,7 @@ impl ReadPlannedPayments {
                 .map(|(id, date, _)| (id.clone(), *date))
                 .collect(),
             payments,
-            loan_payments,
+            linked_payments,
             accounts,
             categories,
         })
@@ -157,6 +166,7 @@ mod tests {
         let mut transactions = vec![transaction(day(10, 5), -700, "PRLV LOYER")];
         transactions.extend((8..=11).map(|m| transaction(day(m, 9), -12, "PRLV NETFLIX")));
         let output = ReadPlannedPayments {
+            savings_provider: Arc::new(testing::InMemorySavings::default()),
             loan_provider: Arc::new(testing::InMemoryLoans::default()),
             valuation_provider: Arc::new(testing::InMemoryValuations::default()),
             asset_provider: Arc::new(InMemoryAssets::with([

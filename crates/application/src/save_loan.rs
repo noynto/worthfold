@@ -5,6 +5,7 @@ use chrono::NaiveDate;
 use loan::{Loan, LoanProvider};
 use recurrence::{Direction, RecurrenceProvider};
 use rust_decimal::Decimal;
+use savings::SavingsProvider;
 use shared::AssetId;
 
 use crate::{NOT_FOUND, UseCaseError};
@@ -12,6 +13,7 @@ use crate::{NOT_FOUND, UseCaseError};
 pub struct SaveLoan {
     pub asset_provider: Arc<dyn AssetProvider>,
     pub loan_provider: Arc<dyn LoanProvider>,
+    pub savings_provider: Arc<dyn SavingsProvider>,
     pub recurrence_provider: Arc<dyn RecurrenceProvider>,
 }
 
@@ -87,7 +89,7 @@ impl SaveLoan {
                     && p.pattern.eq_ignore_ascii_case(pattern)
             }) {
                 return Err(UseCaseError::refusal(
-                    "Un paiement prévu de ce compte reconnaît déjà ce mot : choisis-en un autre, ou supprime ce paiement (l'échéance du prêt le remplace).",
+                    "Un paiement prévu ou un livret de ce compte reconnaît déjà ce mot : choisis-en un autre (ou supprime ce paiement : l'échéance du prêt le remplace).",
                 ));
             }
         }
@@ -138,6 +140,7 @@ mod tests {
                 asset("livret", AssetKind::SavingsBook),
             ])),
             loan_provider: loans,
+            savings_provider: Arc::new(testing::InMemorySavings::default()),
             recurrence_provider: Arc::new(InMemoryRecurrence::default()),
         }
     }

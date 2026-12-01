@@ -21,6 +21,7 @@ mod institutions;
 mod loans;
 mod payments;
 mod reply;
+mod savings;
 mod settings;
 mod transactions;
 mod valuations;
@@ -55,6 +56,7 @@ pub use payments::{
     get_payment_new_page, get_payments_page, post_occurrence, post_payment, post_payment_delete,
     post_payment_step, post_suggestion,
 };
+pub use savings::{get_savings_page, post_savings, post_savings_delete};
 pub use settings::get_settings;
 pub use transactions::{
     get_transactions_page, post_transaction_category, post_transactions_import,

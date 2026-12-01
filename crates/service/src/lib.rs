@@ -7,6 +7,7 @@ pub mod budget;
 pub mod forecast;
 pub mod loans;
 pub mod recurrence;
+pub mod savings;
 pub mod transactions;
 
 use asset::Asset;

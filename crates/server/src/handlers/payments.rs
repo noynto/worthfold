@@ -288,7 +288,7 @@ pub async fn get_payments_page(
         output
             .payments
             .iter()
-            .chain(&output.loan_payments)
+            .chain(&output.linked_payments)
             .find(|p| &p.id == id)
             .map_or_else(String::new, |p| p.label.clone())
     };
@@ -317,9 +317,12 @@ pub async fn get_payments_page(
                 status,
                 state,
                 overridden: o.overridden,
-                // L'échéance d'un prêt se corrige depuis le prêt (ses conditions), pas ici.
+                // L'échéance d'un prêt ou le versement d'un livret se corrige depuis le prêt ou le livret, pas ici.
                 editable: state != "honored"
-                    && !output.loan_payments.iter().any(|p| p.id == line.payment_id),
+                    && !output
+                        .linked_payments
+                        .iter()
+                        .any(|p| p.id == line.payment_id),
                 has_exception: exceptions_dates
                     .iter()
                     .any(|(id, date)| id == &line.payment_id && *date == o.date),
