@@ -25,5 +25,5 @@ L'historique (`service::net_worth_history`) calcule le patrimoine net **à chaqu
 ## Limites actuelles
 
 - **L'euro, par choix** : le total et l'historique sont calculés en euros, et aucune conversion de devises n'est prévue. C'est aussi la seule devise proposée, ce qui garde le total toujours calculable. Si une autre devise est ajoutée un jour, un actif valorisé dans cette devise rendra le total indisponible : la page d'accueil affiche toujours la liste des actifs (pour pouvoir corriger), avec la raison à la place du total, et le graphique affiche le même message.
-- **Prêts à jour à la main** : le capital restant dû n'est pas encore calculé à partir d'un tableau d'amortissement.
+- **Prêts** : le capital restant dû se calcule à partir des conditions du prêt quand on les connaît (voir [Prêts](loans.md)) ; sinon il se met à jour à la main. Taux fixe et mensualité constante seulement.
 - **Pas d'authentification** : l'application n'écoute que sur la machine locale.

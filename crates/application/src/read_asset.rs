@@ -1,7 +1,10 @@
 use std::sync::Arc;
 
-use asset::{Asset, AssetProvider};
+use asset::{Asset, AssetKind, AssetProvider};
+use chrono::NaiveDate;
 use institution::InstitutionProvider;
+use loan::{Installment, Loan, LoanProvider};
+use rust_decimal::Decimal;
 use shared::AssetId;
 use valuation::{Valuation, ValuationProvider};
 
@@ -10,11 +13,14 @@ use crate::{NOT_FOUND, UseCaseError};
 pub struct ReadAsset {
     pub asset_provider: Arc<dyn AssetProvider>,
     pub valuation_provider: Arc<dyn ValuationProvider>,
+    pub loan_provider: Arc<dyn LoanProvider>,
     pub institution_provider: Arc<dyn InstitutionProvider>,
 }
 
 pub struct Query {
     pub asset_id: AssetId,
+    /// La date du jour, fournie par l'appelant.
+    pub today: NaiveDate,
 }
 
 pub struct Output {
@@ -25,6 +31,18 @@ pub struct Output {
     pub valuations: Vec<Valuation>,
     /// Les noms des banques que l'on peut donner au compte.
     pub bank_names: Vec<String>,
+    /// Les conditions du prêt et son tableau d'amortissement, pour un prêt dont on les connaît.
+    pub loan: Option<LoanDetails>,
+    /// Les comptes bancaires où un prêt peut être prélevé (de la devise du prêt) : pour un prêt seulement.
+    pub accounts: Vec<Asset>,
+}
+
+pub struct LoanDetails {
+    pub loan: Loan,
+    /// Toutes les échéances, de la première à la dernière, compte tenu des valorisations saisies à la main.
+    pub installments: Vec<Installment>,
+    /// Le capital restant dû aujourd'hui, en positif.
+    pub remaining: Option<Decimal>,
 }
 
 impl ReadAsset {
@@ -52,10 +70,34 @@ impl ReadAsset {
             .into_iter()
             .map(|i| i.name)
             .collect();
+        let (loan, accounts) = if asset.kind == AssetKind::Loan {
+            let loan = self.loan_provider.read(&asset.id).await?;
+            let accounts = self
+                .asset_provider
+                .read_all()
+                .await?
+                .into_iter()
+                .filter(|a| a.kind == AssetKind::BankAccount && a.currency == asset.currency)
+                .collect();
+            (loan, accounts)
+        } else {
+            (None, Vec::new())
+        };
+        let loan = loan.map(|loan| {
+            // Les valorisations saisies à la main, de la plus ancienne à la plus récente : les points de départ.
+            let manual: Vec<Valuation> = valuations.iter().rev().cloned().collect();
+            LoanDetails {
+                installments: service::loans::installments(&loan, &manual),
+                remaining: service::loans::remaining_on(&loan, &manual, query.today),
+                loan,
+            }
+        });
         Ok(Output {
             asset,
             valuations,
             bank_names,
+            loan,
+            accounts,
         })
     }
 }
@@ -96,6 +138,7 @@ mod tests {
             valuation("a", 120, 5),
         ];
         let use_case = ReadAsset {
+            loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: Arc::new(InMemoryAssets::with([asset])),
             valuation_provider: Arc::new(InMemoryValuations::with(valuations)),
             institution_provider: Arc::new(testing::InMemoryInstitutions::default()),
@@ -104,6 +147,7 @@ mod tests {
         let output = use_case
             .handle(Query {
                 asset_id: "a".into(),
+                today: NaiveDate::from_ymd_opt(2026, 11, 28).unwrap(),
             })
             .await
             .unwrap();
@@ -118,6 +162,7 @@ mod tests {
     #[tokio::test]
     async fn refuse_un_actif_inconnu() {
         let use_case = ReadAsset {
+            loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: Arc::new(InMemoryAssets::default()),
             valuation_provider: Arc::new(InMemoryValuations::default()),
             institution_provider: Arc::new(testing::InMemoryInstitutions::default()),
@@ -125,6 +170,7 @@ mod tests {
         let result = use_case
             .handle(Query {
                 asset_id: "x".into(),
+                today: NaiveDate::from_ymd_opt(2026, 11, 28).unwrap(),
             })
             .await;
         assert!(matches!(result, Err(UseCaseError::Refusal(_))));

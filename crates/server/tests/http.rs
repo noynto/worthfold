@@ -57,6 +57,7 @@ fn app() -> Router {
         Arc::new(InMemoryCategories::default()),
         Arc::new(InMemoryBudget::default()),
         Arc::new(InMemoryRecurrence::default()),
+        Arc::new(testing::InMemoryLoans::default()),
         Arc::new(testing::InMemoryBank::default()),
         test_banks(),
         Arc::new(testing::StubPdfReader::default()),
@@ -1249,6 +1250,7 @@ fn bank_app() -> (Router, Arc<testing::FakeAggregator>) {
         Arc::new(InMemoryCategories::default()),
         Arc::new(InMemoryBudget::default()),
         Arc::new(InMemoryRecurrence::default()),
+        Arc::new(testing::InMemoryLoans::default()),
         Arc::new(testing::InMemoryBank::default()),
         test_banks(),
         Arc::new(testing::StubPdfReader::default()),
@@ -1426,6 +1428,7 @@ fn anonymous_app(configured: bool) -> (Router, Arc<testing::InMemoryAuth>) {
         Arc::new(InMemoryCategories::default()),
         Arc::new(InMemoryBudget::default()),
         Arc::new(InMemoryRecurrence::default()),
+        Arc::new(testing::InMemoryLoans::default()),
         Arc::new(testing::InMemoryBank::default()),
         test_banks(),
         Arc::new(testing::StubPdfReader::default()),
@@ -1683,6 +1686,7 @@ async fn changer_le_mot_de_passe_ferme_les_autres_sessions() {
         Arc::new(InMemoryCategories::default()),
         Arc::new(InMemoryBudget::default()),
         Arc::new(InMemoryRecurrence::default()),
+        Arc::new(testing::InMemoryLoans::default()),
         Arc::new(testing::InMemoryBank::default()),
         test_banks(),
         Arc::new(testing::StubPdfReader::default()),
@@ -1733,6 +1737,7 @@ fn exposed_app(url: &str) -> Router {
             Arc::new(InMemoryCategories::default()),
             Arc::new(InMemoryBudget::default()),
             Arc::new(InMemoryRecurrence::default()),
+            Arc::new(testing::InMemoryLoans::default()),
             Arc::new(testing::InMemoryBank::default()),
             test_banks(),
             Arc::new(testing::StubPdfReader::default()),
@@ -1829,6 +1834,7 @@ async fn un_client_qui_s_acharne_est_freine_sans_bloquer_le_proprietaire() {
             Arc::new(InMemoryCategories::default()),
             Arc::new(InMemoryBudget::default()),
             Arc::new(InMemoryRecurrence::default()),
+            Arc::new(testing::InMemoryLoans::default()),
             Arc::new(testing::InMemoryBank::default()),
             test_banks(),
             Arc::new(testing::StubPdfReader::default()),
@@ -2163,4 +2169,145 @@ async fn la_navigation_marque_la_page_courante_et_regroupe_les_reglages() {
         let current = &current[..current.find("</a>").unwrap()];
         assert!(current.contains(label), "{uri} devrait activer {label}");
     }
+}
+
+#[tokio::test]
+async fn un_pret_aux_conditions_connues_se_valorise_et_se_prevoit_tout_seul() {
+    let app = app();
+    let account = add_asset(&app, "bank_account").await;
+    app.clone()
+        .oneshot(post("/assets", "name=Maison&kind=loan&currency=EUR", true))
+        .await
+        .unwrap();
+    let list = body(app.clone().oneshot(get("/fragments/assets")).await.unwrap()).await;
+    let before_name = &list[..list.find("Maison").expect("le prêt est listé")];
+    let loan = before_name
+        .rsplit("href=\"/assets/")
+        .next()
+        .and_then(|rest| rest.split('"').next())
+        .unwrap()
+        .to_owned();
+
+    // Sans conditions, la page propose de les renseigner ; la page de saisie répond.
+    let page = body(
+        app.clone()
+            .oneshot(get(&format!("/assets/{loan}")))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert!(page.contains("Renseigner les conditions"), "{page}");
+    let form_page = app
+        .clone()
+        .oneshot(get(&format!("/assets/{loan}/loan")))
+        .await
+        .unwrap();
+    assert_eq!(form_page.status(), StatusCode::OK);
+    assert!(body(form_page).await.contains("Compte prélevé"));
+
+    // La première échéance tombe dans dix jours : le calendrier la montre, quelle que soit la date du test.
+    let first = (chrono::Local::now().date_naive() + chrono::Days::new(10))
+        .format("%Y-%m-%d")
+        .to_string();
+
+    // Un compte sans mot du libellé, un taux illisible : refusés avec un message.
+    for form in [
+        format!(
+            "principal=12000&annual_rate=0&months=12&first_payment_on=2026-02-05&debit_account_id={account}&pattern="
+        ),
+        format!("principal=12000&annual_rate=beaucoup&months=12&first_payment_on={first}"),
+        format!("principal=12000&annual_rate=0&months=0&first_payment_on={first}"),
+    ] {
+        let refused = app
+            .clone()
+            .oneshot(post(&format!("/assets/{loan}/loan"), &form, false))
+            .await
+            .unwrap();
+        assert!(
+            header_of(&refused, "location").contains("?error="),
+            "{form}"
+        );
+    }
+
+    // Des conditions valides : redirection vers le prêt, qui montre échéance, tableau et capital restant dû.
+    let saved = app
+        .clone()
+        .oneshot(post(
+            &format!("/assets/{loan}/loan"),
+            &format!("principal=12000&annual_rate=0&months=24&first_payment_on={first}&insurance=10&debit_account_id={account}&pattern=Pret+Maison"),
+            false,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(header_of(&saved, "location"), format!("/assets/{loan}"));
+    let page = body(
+        app.clone()
+            .oneshot(get(&format!("/assets/{loan}")))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert!(
+        page.contains("Tableau d&#38;#39;amortissement") || page.contains("Tableau d"),
+        "{page}"
+    );
+    assert!(page.contains("Modifier les conditions"), "{page}");
+    assert!(page.contains("Corriger le capital restant dû"), "{page}");
+    assert!(!page.contains("Renseigner les conditions"), "{page}");
+
+    // L'échéance est un paiement prévu : elle figure dans le calendrier, sans bouton de correction.
+    let payments = body(app.clone().oneshot(get("/payments")).await.unwrap()).await;
+    assert!(payments.contains("Prêt Maison"), "{payments}");
+    assert!(!payments.contains("/payments/pret-"), "{payments}");
+
+    // Le prêt compte dans la dette du patrimoine.
+    let summary = body(
+        app.clone()
+            .oneshot(get("/fragments/net-worth"))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert!(
+        summary.contains("Dettes") || summary.contains("dettes") || summary.contains("−"),
+        "{summary}"
+    );
+
+    // Retirer les conditions : le prêt se valorise de nouveau à la main.
+    let removed = app
+        .clone()
+        .oneshot(post(&format!("/assets/{loan}/loan/delete"), "", false))
+        .await
+        .unwrap();
+    assert_eq!(header_of(&removed, "location"), format!("/assets/{loan}"));
+    let page = body(
+        app.clone()
+            .oneshot(get(&format!("/assets/{loan}")))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert!(page.contains("Renseigner les conditions"), "{page}");
+}
+
+#[tokio::test]
+async fn les_conditions_d_un_actif_qui_n_est_pas_un_pret_sont_refusees() {
+    let app = app();
+    let account = add_asset(&app, "bank_account").await;
+    let response = app
+        .clone()
+        .oneshot(get(&format!("/assets/{account}/loan")))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    let refused = app
+        .clone()
+        .oneshot(post(
+            &format!("/assets/{account}/loan"),
+            "principal=1000&annual_rate=0&months=10&first_payment_on=2026-02-05",
+            false,
+        ))
+        .await
+        .unwrap();
+    assert!(header_of(&refused, "location").contains("?error="));
 }

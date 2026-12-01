@@ -1,0 +1,62 @@
+{# Les conditions d'un prêt et son tableau d'amortissement. Se recharge seul sur `worth-changed`
+   (même route que l'en-tête, `hx-select` en extrait sa partie). #}
+<section id="asset-loan" class="rounded-xl bg-surface-container-low p-4 md:p-6" aria-labelledby="loan-title" hx-get="/fragments/assets/{{ detail.id }}" hx-select="#asset-loan" hx-trigger="worth-changed from:body" hx-swap="outerHTML">
+  <h2 id="loan-title" class="px-2 text-title-medium">Conditions du prêt</h2>
+  {% if let Some(loan) = detail.loan %}
+  <dl class="mt-3 grid gap-x-6 gap-y-3 px-2 sm:grid-cols-2">
+    <div><dt class="text-label-medium text-on-surface-variant">Capital emprunté</dt><dd class="text-body-large tabular-nums">{{ loan.principal }}</dd></div>
+    <div><dt class="text-label-medium text-on-surface-variant">Taux annuel</dt><dd class="text-body-large tabular-nums">{{ loan.rate }}</dd></div>
+    <div><dt class="text-label-medium text-on-surface-variant">Durée</dt><dd class="text-body-large">{{ loan.duration }} · première échéance le {{ loan.first_payment }}</dd></div>
+    <div><dt class="text-label-medium text-on-surface-variant">Échéance</dt><dd class="text-body-large tabular-nums">{{ loan.payment }}</dd></div>
+    <div><dt class="text-label-medium text-on-surface-variant">Reste à rembourser</dt><dd class="text-body-large">{{ loan.left }}</dd></div>
+    <div><dt class="text-label-medium text-on-surface-variant">Intérêts à venir</dt><dd class="text-body-large tabular-nums">{{ loan.interest_left }}</dd></div>
+    {% if let Some(account) = loan.account %}
+    <div class="sm:col-span-2"><dt class="text-label-medium text-on-surface-variant">Prélevé sur</dt><dd class="text-body-large">{{ account }}{% if let Some(pattern) = loan.pattern %} · libellé contenant « {{ pattern }} »{% endif %}</dd></div>
+    {% endif %}
+  </dl>
+  <div class="mt-4 flex flex-wrap items-center gap-3 px-2">
+    <a href="/assets/{{ detail.id }}/loan" class="btn-tonal">Modifier les conditions</a>
+    <form method="post" action="/assets/{{ detail.id }}/loan/delete"
+          hx-post="/assets/{{ detail.id }}/loan/delete" hx-target="#error-loan-delete" hx-swap="innerHTML" hx-disabled-elt="find button"
+          hx-confirm="{{ loan.delete_confirm }}">
+      <button class="btn-text-error">Retirer les conditions</button>
+    </form>
+  </div>
+  <p id="error-loan-delete" role="alert" class="mt-3 rounded-lg bg-error-container px-4 py-3 text-body-medium text-on-error-container empty:hidden"></p>
+  <details class="mt-4">
+    <summary class="state-layer inline-flex min-h-12 cursor-pointer list-none items-center rounded-md px-2 text-label-large text-primary [&::-webkit-details-marker]:hidden">Tableau d'amortissement ({{ loan.rows.len() }} échéances)</summary>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-max text-left text-body-medium tabular-nums">
+        <thead>
+          <tr class="text-label-medium text-on-surface-variant">
+            <th scope="col" class="px-2 py-2 font-medium">N°</th>
+            <th scope="col" class="px-2 py-2 font-medium">Date</th>
+            <th scope="col" class="px-2 py-2 text-right font-medium">Échéance</th>
+            <th scope="col" class="px-2 py-2 text-right font-medium">Intérêts</th>
+            <th scope="col" class="px-2 py-2 text-right font-medium">Capital</th>
+            <th scope="col" class="px-2 py-2 text-right font-medium">Reste dû</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-outline-variant">
+          {% for row in loan.rows %}
+          <tr{% if !row.past %} class="text-on-surface-variant"{% endif %}>
+            <td class="px-2 py-2">{{ row.number }}</td>
+            <td class="px-2 py-2">{{ row.date }}</td>
+            <td class="px-2 py-2 text-right">{{ row.payment }}</td>
+            <td class="px-2 py-2 text-right">{{ row.interest }}</td>
+            <td class="px-2 py-2 text-right">{{ row.principal }}</td>
+            <td class="px-2 py-2 text-right">{{ row.remaining }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="px-2 pt-2 text-label-medium text-on-surface-variant">Les lignes en couleur atténuée sont à venir. Une valorisation saisie à la main fait repartir le tableau de sa date.</p>
+  </details>
+  {% else %}
+  <p class="mt-1 px-2 text-body-medium text-on-surface-variant">Renseigne le capital emprunté, le taux et la durée : le capital restant dû se calcule tout seul, la mensualité apparaît dans les prévisions et se reconnaît dans les relevés.</p>
+  <div class="mt-4 px-2">
+    <a href="/assets/{{ detail.id }}/loan" class="btn-filled">Renseigner les conditions</a>
+  </div>
+  {% endif %}
+</section>

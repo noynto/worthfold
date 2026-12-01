@@ -9,7 +9,8 @@ use infrastructure::enablebanking::EnableBanking;
 use infrastructure::pdf_reader::PdfExtractReader;
 use infrastructure::persistence::{
     self, PersistedAssets, PersistedAuth, PersistedBank, PersistedBudget, PersistedCategories,
-    PersistedInstitutions, PersistedRecurrence, PersistedTransactions, PersistedValuations,
+    PersistedInstitutions, PersistedLoans, PersistedRecurrence, PersistedTransactions,
+    PersistedValuations,
 };
 
 use crate::config::{BankConfig, Config};
@@ -31,6 +32,7 @@ pub async fn build(config: &Config) -> anyhow::Result<Assembled> {
         Arc::new(PersistedCategories::new(pool.clone())),
         Arc::new(PersistedBudget::new(pool.clone())),
         Arc::new(PersistedRecurrence::new(pool.clone())),
+        Arc::new(PersistedLoans::new(pool.clone())),
         Arc::new(PersistedBank::new(pool.clone())),
         Arc::new(PersistedInstitutions::new(pool.clone())),
         Arc::new(PdfExtractReader),

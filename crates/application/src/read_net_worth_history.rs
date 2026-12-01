@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use asset::AssetProvider;
 use chrono::NaiveDate;
+use loan::LoanProvider;
 use shared::{Currency, Money};
 use valuation::ValuationProvider;
 
@@ -10,6 +11,7 @@ use crate::UseCaseError;
 pub struct ReadNetWorthHistory {
     pub asset_provider: Arc<dyn AssetProvider>,
     pub valuation_provider: Arc<dyn ValuationProvider>,
+    pub loan_provider: Arc<dyn LoanProvider>,
 }
 
 pub struct Query {
@@ -25,7 +27,13 @@ pub struct Output {
 impl ReadNetWorthHistory {
     pub async fn handle(&self, query: Query) -> Result<Output, UseCaseError> {
         let assets = self.asset_provider.read_all().await?;
-        let valuations = self.valuation_provider.read_all().await?;
+        let loans = self.loan_provider.read_all().await?;
+        let valuations = service::loans::with_scheduled_valuations(
+            &assets,
+            &loans,
+            &self.valuation_provider.read_all().await?,
+            query.until,
+        );
         let points = service::net_worth_history(&assets, &valuations, query.until, query.currency)
             .map_err(|e| UseCaseError::refusal(e.to_string()))?;
         Ok(Output { points })
@@ -44,6 +52,7 @@ mod tests {
     async fn prolonge_la_courbe_jusqu_a_la_date_demandee() {
         let day = |d| NaiveDate::from_ymd_opt(2026, 11, d).unwrap();
         let use_case = ReadNetWorthHistory {
+            loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: Arc::new(InMemoryAssets::with([Asset {
                 id: "a".into(),
                 name: "Livret".into(),

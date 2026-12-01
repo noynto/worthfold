@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Conditions du prêt · worthfold{% endblock %}
+{% block content %}
+
+<div class="flex items-center gap-2">
+  <a href="/assets/{{ id }}" class="state-layer inline-flex min-h-12 items-center rounded-full px-4 text-label-large text-primary">← {{ name }}</a>
+</div>
+
+<h1 class="px-2 text-headline-small">Conditions du prêt</h1>
+<p class="px-2 text-body-medium text-on-surface-variant">Taux fixe, mensualité constante. Avec ces conditions, le capital restant dû se calcule échéance après échéance : tu n'as plus à le saisir. Une valorisation saisie à la main reste possible pour corriger (remboursement anticipé, renégociation).</p>
+
+{# Erreur d'un formulaire envoyé sans JavaScript (avec htmx, elle s'affiche sous le formulaire). #}
+{% if let Some(error) = error %}
+<p role="alert" class="rounded-lg bg-error-container px-4 py-3 text-body-medium text-on-error-container">{{ error }}</p>
+{% endif %}
+
+<form class="flex flex-col gap-4" method="post" action="/assets/{{ id }}/loan"
+      hx-post="/assets/{{ id }}/loan" hx-target="#error-loan" hx-swap="innerHTML" hx-disabled-elt="find button">
+  <section class="rounded-xl bg-surface-container-low p-4 md:p-6" aria-labelledby="terms-title">
+    <h2 id="terms-title" class="px-2 pb-4 text-title-medium">Le crédit</h2>
+    <div class="grid gap-3 md:grid-cols-2 md:items-start">
+      <label class="field-label">Capital emprunté (€)
+        <input class="field" name="principal" inputmode="decimal" placeholder="200 000" value="{{ principal }}" required>
+      </label>
+      <label class="field-label">Taux annuel, hors assurance (%)
+        <input class="field" name="annual_rate" inputmode="decimal" placeholder="3,5" value="{{ rate }}" required>
+      </label>
+      <label class="field-label">Durée (mois)
+        <input class="field" name="months" inputmode="numeric" placeholder="240" value="{{ months }}" required>
+      </label>
+      <label class="field-label">Première échéance
+        <input class="field" name="first_payment_on" type="date" value="{{ first_payment_on }}" required>
+      </label>
+      <label class="field-label">Assurance emprunteur par mois (€)
+        <input class="field" name="insurance" inputmode="decimal" placeholder="0" value="{{ insurance }}">
+        <span class="text-body-small text-on-surface-variant">Facultative. Elle s'ajoute à l'échéance prélevée, sans changer le capital dû.</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="rounded-xl bg-surface-container-low p-4 md:p-6" aria-labelledby="debit-title">
+    <h2 id="debit-title" class="px-2 pb-1 text-title-medium">Le prélèvement</h2>
+    <p class="px-2 pb-4 text-body-medium text-on-surface-variant">Facultatif. Avec le compte où l'échéance est prélevée, elle apparaît dans les paiements prévus : reconnue dans les relevés, repérée si elle manque, et déduite des prévisions.</p>
+    <div class="grid gap-3 md:grid-cols-2 md:items-start">
+      <label class="field-label">Compte prélevé
+        <select class="field" name="debit_account_id">
+          <option value="">Aucun</option>
+          {% for account in accounts %}<option value="{{ account.0 }}"{% if account.0 == debit_account_id %} selected{% endif %}>{{ account.1 }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field-label">Mot du libellé
+        <input class="field" name="pattern" placeholder="pret immo" value="{{ pattern }}" maxlength="100">
+        <span class="text-body-small text-on-surface-variant">Un mot que la banque écrit sur chaque prélèvement. Obligatoire avec un compte.</span>
+      </label>
+    </div>
+  </section>
+
+  <p id="error-loan" role="alert" class="rounded-lg bg-error-container px-4 py-3 text-body-medium text-on-error-container empty:hidden"></p>
+  <div class="flex flex-wrap items-center gap-3 px-2">
+    <button class="btn-filled">Enregistrer les conditions</button>
+    <a href="/assets/{{ id }}" class="btn-text">Annuler</a>
+  </div>
+</form>
+{% endblock %}

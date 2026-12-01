@@ -54,7 +54,7 @@ Une valorisation est la valeur d'un actif à une date.
 
 - On saisit **le capital restant dû, en positif** : `182 340`. Il est enregistré en négatif (`−182 340`) et vient en déduction du patrimoine.
 - Un montant négatif saisi sur un prêt est refusé, pour éviter une double négation.
-- Le capital restant dû se met à jour à la main, par une nouvelle valorisation.
+- Le capital restant dû se met à jour à la main, par une nouvelle valorisation, **ou se calcule** si l'on renseigne les conditions du prêt (capital, taux, durée) : voir [Prêts](loans.md). Une valorisation saisie l'emporte alors à sa date et le tableau repart de là.
 
 ## Modifier un actif
 

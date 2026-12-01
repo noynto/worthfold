@@ -20,6 +20,7 @@ pub mod delete_bank_connection;
 pub mod delete_category;
 pub mod delete_category_rule;
 pub mod delete_institution;
+pub mod delete_loan;
 pub mod delete_planned_payment;
 pub mod delete_valuation;
 pub mod import_transactions;
@@ -40,6 +41,7 @@ pub mod read_planned_payments;
 pub mod read_transactions;
 pub mod record_valuation;
 pub mod reset_password;
+pub mod save_loan;
 pub mod save_savings_plan;
 mod session;
 pub mod set_envelope;
@@ -73,6 +75,7 @@ use bank::{BankAggregator, BankConnectionProvider};
 use budget::BudgetProvider;
 use category::CategoryProvider;
 use institution::{InstitutionProvider, PdfReader};
+use loan::LoanProvider;
 use recurrence::RecurrenceProvider;
 use transaction::TransactionProvider;
 use valuation::ValuationProvider;
@@ -106,6 +109,8 @@ pub struct UseCases {
     pub read_budget: read_budget::ReadBudget,
     pub set_envelope: set_envelope::SetEnvelope,
     pub save_savings_plan: save_savings_plan::SaveSavingsPlan,
+    pub save_loan: save_loan::SaveLoan,
+    pub delete_loan: delete_loan::DeleteLoan,
     pub read_planned_payments: read_planned_payments::ReadPlannedPayments,
     pub add_planned_payment: add_planned_payment::AddPlannedPayment,
     pub delete_planned_payment: delete_planned_payment::DeletePlannedPayment,
@@ -148,6 +153,7 @@ impl UseCases {
         categories: Arc<dyn CategoryProvider>,
         budget: Arc<dyn BudgetProvider>,
         recurrence: Arc<dyn RecurrenceProvider>,
+        loans: Arc<dyn LoanProvider>,
         bank: Arc<dyn BankConnectionProvider>,
         institutions: Arc<dyn InstitutionProvider>,
         pdf_reader: Arc<dyn PdfReader>,
@@ -164,11 +170,13 @@ impl UseCases {
             read_asset: read_asset::ReadAsset {
                 asset_provider: assets.clone(),
                 valuation_provider: valuations.clone(),
+                loan_provider: loans.clone(),
                 institution_provider: institutions.clone(),
             },
             update_asset: update_asset::UpdateAsset {
                 asset_provider: assets.clone(),
                 valuation_provider: valuations.clone(),
+                loan_provider: loans.clone(),
                 institution_provider: institutions.clone(),
             },
             delete_asset: delete_asset::DeleteAsset {
@@ -177,6 +185,7 @@ impl UseCases {
                 transaction_provider: transactions.clone(),
                 budget_provider: budget.clone(),
                 recurrence_provider: recurrence.clone(),
+                loan_provider: loans.clone(),
                 bank_provider: bank.clone(),
             },
             record_valuation: record_valuation::RecordValuation {
@@ -189,6 +198,7 @@ impl UseCases {
             read_net_worth: read_net_worth::ReadNetWorth {
                 asset_provider: assets.clone(),
                 valuation_provider: valuations.clone(),
+                loan_provider: loans.clone(),
                 institution_provider: institutions.clone(),
             },
             read_institutions: read_institutions::ReadInstitutions {
@@ -208,6 +218,7 @@ impl UseCases {
             read_net_worth_history: read_net_worth_history::ReadNetWorthHistory {
                 asset_provider: assets.clone(),
                 valuation_provider: valuations.clone(),
+                loan_provider: loans.clone(),
             },
             import_transactions: import_transactions::ImportTransactions {
                 asset_provider: assets.clone(),
@@ -225,6 +236,7 @@ impl UseCases {
             read_forecast: read_forecast::ReadForecast {
                 asset_provider: assets.clone(),
                 valuation_provider: valuations.clone(),
+                loan_provider: loans.clone(),
                 transaction_provider: transactions.clone(),
                 category_provider: categories.clone(),
                 budget_provider: budget.clone(),
@@ -276,9 +288,20 @@ impl UseCases {
             },
             read_planned_payments: read_planned_payments::ReadPlannedPayments {
                 asset_provider: assets.clone(),
+                loan_provider: loans.clone(),
+                valuation_provider: valuations.clone(),
                 category_provider: categories.clone(),
                 transaction_provider: transactions.clone(),
                 recurrence_provider: recurrence.clone(),
+            },
+            save_loan: save_loan::SaveLoan {
+                asset_provider: assets.clone(),
+                loan_provider: loans.clone(),
+                recurrence_provider: recurrence.clone(),
+            },
+            delete_loan: delete_loan::DeleteLoan {
+                asset_provider: assets.clone(),
+                loan_provider: loans.clone(),
             },
             add_planned_payment: add_planned_payment::AddPlannedPayment {
                 asset_provider: assets.clone(),

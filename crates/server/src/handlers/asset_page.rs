@@ -12,6 +12,7 @@ use shared::{Currency, Money};
 
 use super::AppState;
 use super::assets_page::AssetForm;
+use super::loans::{LoanView, loan_view};
 use super::reply::{Reply, not_found, render, technical_page};
 use super::views::{
     ErrorParams, bank_line, currency_options, date_label, freshness, iso_date, kind_options, today,
@@ -49,6 +50,9 @@ struct AssetDetail {
     valuations: String,
     /// Le texte de confirmation de la suppression, qui chiffre ce qui sera perdu (règle d'UX 6).
     delete_confirm: String,
+    /// Un prêt montre ses conditions (ou propose de les renseigner) ; ceux dont on les connaît, leur tableau.
+    is_loan: bool,
+    loan: Option<LoanView>,
     kinds: Vec<(&'static str, &'static str)>,
     currencies: Vec<&'static str>,
 }
@@ -100,15 +104,34 @@ fn asset_detail(output: &read_asset::Output, today: NaiveDate) -> AssetDetail {
             }
         })
         .collect();
+    let loan = loan_view(output, today);
+    // Un prêt dont on connaît les conditions n'a plus de dernière valorisation à montrer : son capital restant dû se calcule.
+    let (value, negative, valued_on, freshness) = match (&loan, output.loan.as_ref()) {
+        (Some(view), Some(details)) if details.remaining.is_some() => (
+            view.remaining
+                .clone()
+                .map(|r| format!("−{r}"))
+                .unwrap_or_default(),
+            true,
+            date_label(today),
+            None,
+        ),
+        _ => (
+            latest.map_or_else(|| "—".to_owned(), |v| format::money(&v.value)),
+            latest.is_some_and(|v| v.value.amount.is_sign_negative()),
+            latest.map_or_else(String::new, |v| date_label(v.valued_on)),
+            freshness(latest, today),
+        ),
+    };
     AssetDetail {
         id: output.asset.id.to_string(),
         name: output.asset.name.clone(),
         kind_label: output.asset.kind.label(),
         bank: bank_line(&output.asset, false),
-        value: latest.map_or_else(|| "—".to_owned(), |v| format::money(&v.value)),
-        negative: latest.is_some_and(|v| v.value.amount.is_sign_negative()),
-        valued_on: latest.map_or_else(String::new, |v| date_label(v.valued_on)),
-        freshness: freshness(latest, today),
+        value,
+        negative,
+        valued_on,
+        freshness,
         history,
         kind_code: output.asset.kind.code(),
         has_transactions: output.asset.kind == AssetKind::BankAccount,
@@ -131,6 +154,8 @@ fn asset_detail(output: &read_asset::Output, today: NaiveDate) -> AssetDetail {
                 format::count(n, "sa valorisation", "ses valorisations")
             ),
         },
+        is_loan: output.asset.kind == AssetKind::Loan,
+        loan,
         kinds: kind_options(),
         currencies: currency_options(),
     }
@@ -141,6 +166,7 @@ async fn read_asset(app: &UseCases, id: String) -> Result<read_asset::Output, Bo
         .read_asset
         .handle(read_asset::Query {
             asset_id: id.into(),
+            today: today(),
         })
         .await
     {

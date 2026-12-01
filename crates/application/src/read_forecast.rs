@@ -4,6 +4,7 @@ use asset::{AssetKind, AssetProvider};
 use budget::BudgetProvider;
 use category::CategoryProvider;
 use chrono::NaiveDate;
+use loan::LoanProvider;
 use recurrence::RecurrenceProvider;
 use rust_decimal::Decimal;
 use service::budget::recommended_cushion;
@@ -18,6 +19,7 @@ use crate::UseCaseError;
 pub struct ReadForecast {
     pub asset_provider: Arc<dyn AssetProvider>,
     pub valuation_provider: Arc<dyn ValuationProvider>,
+    pub loan_provider: Arc<dyn LoanProvider>,
     pub transaction_provider: Arc<dyn TransactionProvider>,
     pub category_provider: Arc<dyn CategoryProvider>,
     pub budget_provider: Arc<dyn BudgetProvider>,
@@ -46,10 +48,26 @@ impl ReadForecast {
     pub async fn handle(&self, query: Query) -> Result<Output, UseCaseError> {
         let currency = query.currency;
         let assets = self.asset_provider.read_all().await?;
-        let valuations = self.valuation_provider.read_all().await?;
+        let loans = self.loan_provider.read_all().await?;
+        let manual_valuations = self.valuation_provider.read_all().await?;
+        // Un prêt dont on connaît les conditions se valorise tout seul, et son échéance est un paiement prévu
+        // comme un autre : elle sort du compte, et seuls ses intérêts appauvrissent (le capital rembourse la dette).
+        let valuations = service::loans::with_scheduled_valuations(
+            &assets,
+            &loans,
+            &manual_valuations,
+            query.today,
+        );
         let transactions = self.transaction_provider.read_all().await?;
         let categories = self.category_provider.read_all().await?;
-        let payments = self.recurrence_provider.read_all().await?;
+        let mut payments = self.recurrence_provider.read_all().await?;
+        payments.extend(service::loans::planned_payments(
+            &assets,
+            &loans,
+            &manual_valuations,
+        ));
+        let principal_repaid =
+            service::loans::principal_repaid_after(&loans, &manual_valuations, query.today);
         let exceptions = self.recurrence_provider.read_exceptions().await?;
         let plan = self.budget_provider.read_savings_plan().await?;
 
@@ -102,6 +120,7 @@ impl ReadForecast {
                 &categories,
                 Money::new(start, currency),
                 net_worth,
+                &principal_repaid,
                 query.today,
             ),
             cushion,
@@ -167,6 +186,7 @@ mod tests {
             window: Window::default(),
         };
         let output = ReadForecast {
+            loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: Arc::new(InMemoryAssets::with([
                 account("compte", AssetKind::BankAccount),
                 account("livret", AssetKind::SavingsBook),
@@ -234,6 +254,7 @@ mod tests {
             .await
             .unwrap();
         let output = ReadForecast {
+            loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: Arc::new(InMemoryAssets::with([
                 account("compte", AssetKind::BankAccount),
                 account("livret", AssetKind::SavingsBook),

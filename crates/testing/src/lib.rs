@@ -14,6 +14,7 @@ use budget::{BudgetProvider, Envelope, SavingsPlan};
 use category::{Category, CategoryProvider, CategoryRule};
 use chrono::{DateTime, NaiveDate, Utc};
 use institution::{Institution, InstitutionProvider, PdfReader, PositionedWord};
+use loan::{Loan, LoanProvider};
 use recurrence::{ExceptionAction, PlannedPayment, RecurrenceProvider};
 use shared::{
     AssetId, BankConnectionId, CategoryId, CategoryRuleId, PlannedPaymentId, TransactionId,
@@ -741,5 +742,43 @@ impl Default for StubPdfReader {
 impl PdfReader for StubPdfReader {
     fn read(&self, _bytes: &[u8]) -> Result<Vec<Vec<PositionedWord>>, String> {
         self.0.clone()
+    }
+}
+
+#[derive(Default)]
+pub struct InMemoryLoans(Mutex<Vec<Loan>>);
+
+impl InMemoryLoans {
+    pub fn with(loans: impl IntoIterator<Item = Loan>) -> Self {
+        Self(Mutex::new(loans.into_iter().collect()))
+    }
+}
+
+#[async_trait]
+impl LoanProvider for InMemoryLoans {
+    async fn read_all(&self) -> anyhow::Result<Vec<Loan>> {
+        Ok(self.0.lock().unwrap().clone())
+    }
+
+    async fn read(&self, asset_id: &AssetId) -> anyhow::Result<Option<Loan>> {
+        Ok(self
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|l| &l.asset_id == asset_id)
+            .cloned())
+    }
+
+    async fn write(&self, loan: &Loan) -> anyhow::Result<()> {
+        let mut loans = self.0.lock().unwrap();
+        loans.retain(|l| l.asset_id != loan.asset_id);
+        loans.push(loan.clone());
+        Ok(())
+    }
+
+    async fn delete(&self, asset_id: &AssetId) -> anyhow::Result<()> {
+        self.0.lock().unwrap().retain(|l| &l.asset_id != asset_id);
+        Ok(())
     }
 }

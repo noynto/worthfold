@@ -3,6 +3,7 @@ use std::sync::Arc;
 use asset::{Asset, AssetProvider};
 use chrono::NaiveDate;
 use institution::InstitutionProvider;
+use loan::LoanProvider;
 use shared::{Currency, CurrencyMismatch, Money};
 use valuation::{Valuation, ValuationProvider};
 
@@ -11,6 +12,7 @@ use crate::UseCaseError;
 pub struct ReadNetWorth {
     pub asset_provider: Arc<dyn AssetProvider>,
     pub valuation_provider: Arc<dyn ValuationProvider>,
+    pub loan_provider: Arc<dyn LoanProvider>,
     pub institution_provider: Arc<dyn InstitutionProvider>,
 }
 
@@ -39,7 +41,14 @@ pub struct Line {
 impl ReadNetWorth {
     pub async fn handle(&self, query: Query) -> Result<Output, UseCaseError> {
         let assets = self.asset_provider.read_all().await?;
-        let valuations = self.valuation_provider.read_all().await?;
+        // Un prêt dont on connaît les conditions se valorise tout seul : son capital restant dû se calcule.
+        let loans = self.loan_provider.read_all().await?;
+        let valuations = service::loans::with_scheduled_valuations(
+            &assets,
+            &loans,
+            &self.valuation_provider.read_all().await?,
+            query.at,
+        );
 
         let total = service::net_worth(&assets, &valuations, query.at, query.currency);
         let breakdown = service::breakdown(&assets, &valuations, query.at, query.currency);
@@ -112,6 +121,7 @@ mod tests {
         let use_case = ReadNetWorth {
             asset_provider: Arc::new(InMemoryAssets::with(assets)),
             valuation_provider: Arc::new(InMemoryValuations::with(valuations)),
+            loan_provider: Arc::new(testing::InMemoryLoans::default()),
             institution_provider: Arc::new(testing::InMemoryInstitutions::default()),
         };
 
@@ -128,5 +138,65 @@ mod tests {
             Ok(Money::new(Decimal::from(17000), Currency::Eur))
         );
         assert_eq!(output.lines.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn un_pret_aux_conditions_connues_vient_en_deduction_sans_valorisation_saisie() {
+        use loan::Loan;
+        let day = |m, d| NaiveDate::from_ymd_opt(2026, m, d).unwrap();
+        let account = |id: &str, kind| Asset {
+            id: id.into(),
+            name: id.into(),
+            kind,
+            currency: Currency::Eur,
+            bank_name: None,
+            account_number: None,
+        };
+        let use_case = ReadNetWorth {
+            asset_provider: Arc::new(InMemoryAssets::with([
+                account("livret", AssetKind::SavingsBook),
+                account("pret", AssetKind::Loan),
+            ])),
+            valuation_provider: Arc::new(InMemoryValuations::with([Valuation {
+                id: shared::ValuationId::generate(),
+                asset_id: "livret".into(),
+                value: Money::new(Decimal::from(5000), Currency::Eur),
+                valued_on: day(1, 2),
+            }])),
+            loan_provider: Arc::new(testing::InMemoryLoans::with([Loan {
+                asset_id: "pret".into(),
+                principal: Decimal::from(1200),
+                annual_rate: Decimal::ZERO,
+                months: 12,
+                first_payment_on: day(2, 5),
+                insurance: Decimal::ZERO,
+                debit_account_id: None,
+                pattern: None,
+            }])),
+            institution_provider: Arc::new(testing::InMemoryInstitutions::default()),
+        };
+
+        // Au 10 mai : quatre échéances de 100 € sont passées (février à mai), il reste 800 € dus.
+        let output = use_case
+            .handle(Query {
+                at: day(5, 10),
+                currency: Currency::Eur,
+            })
+            .await
+            .unwrap();
+
+        assert_eq!(
+            output.total,
+            Ok(Money::new(Decimal::from(5000 - 800), Currency::Eur))
+        );
+        let loan_line = output
+            .lines
+            .iter()
+            .find(|l| l.asset.id == "pret".into())
+            .unwrap();
+        assert_eq!(
+            loan_line.latest.as_ref().unwrap().value.amount,
+            Decimal::from(-800)
+        );
     }
 }

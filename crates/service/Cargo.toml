@@ -10,6 +10,7 @@ asset = { package = "worthfold-asset", path = "../asset" }
 chrono = "0.4.45"
 csv = "1.4.0"
 rust_decimal = "1.43.0"
+loan = { package = "worthfold-loan", path = "../loan" }
 recurrence = { package = "worthfold-recurrence", path = "../recurrence" }
 shared = { package = "worthfold-shared", path = "../shared" }
 budget = { package = "worthfold-budget", path = "../budget" }

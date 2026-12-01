@@ -18,6 +18,7 @@ mod categories;
 mod dashboard;
 mod forecast;
 mod institutions;
+mod loans;
 mod payments;
 mod reply;
 mod settings;
@@ -49,6 +50,7 @@ pub use institutions::{
     get_bank_new_page, get_banks_page, post_institution, post_institution_delete,
     post_institution_update,
 };
+pub use loans::{get_loan_page, post_loan, post_loan_delete};
 pub use payments::{
     get_payment_new_page, get_payments_page, post_occurrence, post_payment, post_payment_delete,
     post_payment_step, post_suggestion,

@@ -3581,6 +3581,7 @@ dependencies = [
  "worthfold-budget",
  "worthfold-category",
  "worthfold-institution",
+ "worthfold-loan",
  "worthfold-recurrence",
  "worthfold-service",
  "worthfold-shared",
@@ -3682,6 +3683,7 @@ dependencies = [
  "worthfold-budget",
  "worthfold-category",
  "worthfold-institution",
+ "worthfold-loan",
  "worthfold-recurrence",
  "worthfold-shared",
  "worthfold-transaction",
@@ -3694,6 +3696,17 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "async-trait",
+]
+
+[[package]]
+name = "worthfold-loan"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "chrono",
+ "rust_decimal",
+ "worthfold-shared",
 ]
 
 [[package]]
@@ -3729,6 +3742,7 @@ dependencies = [
  "worthfold-budget",
  "worthfold-category",
  "worthfold-institution",
+ "worthfold-loan",
  "worthfold-recurrence",
  "worthfold-shared",
  "worthfold-testing",
@@ -3746,6 +3760,7 @@ dependencies = [
  "worthfold-budget",
  "worthfold-category",
  "worthfold-institution",
+ "worthfold-loan",
  "worthfold-recurrence",
  "worthfold-shared",
  "worthfold-transaction",
@@ -3775,6 +3790,7 @@ dependencies = [
  "worthfold-budget",
  "worthfold-category",
  "worthfold-institution",
+ "worthfold-loan",
  "worthfold-recurrence",
  "worthfold-shared",
  "worthfold-transaction",

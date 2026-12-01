@@ -19,6 +19,9 @@ Les pages sont rendues côté serveur avec askama ; **htmx** fait les mises à j
 | `GET` | `/fragments/assets/{id}` | `ReadAsset` | Fragment : l'en-tête, l'historique et les sections de gestion d'un actif |
 | `POST` | `/assets/{id}` | `UpdateAsset` | Voir [Formulaires](#formulaires) |
 | `POST` | `/assets/{id}/delete` | `DeleteAsset` | Voir [Formulaires](#formulaires) |
+| `GET` | `/assets/{id}/loan` | `ReadAsset` | Page des conditions d'un prêt (formulaire ; 404 pour un actif qui n'est pas un prêt) |
+| `POST` | `/assets/{id}/loan` | `SaveLoan` | Enregistrer les conditions d'un prêt, sans htmx ; un succès revient à la page du prêt |
+| `POST` | `/assets/{id}/loan/delete` | `DeleteLoan` | Retirer les conditions d'un prêt (confirmation htmx) |
 | `GET` | `/assets/{id}/transactions` | `ReadTransactions` | Opérations d'un compte bancaire (les 200 plus récentes) et formulaire d'import (page « Compte introuvable », 404, si l'actif n'existe pas) |
 | `POST` | `/assets/{id}/transactions/{transaction_id}/category` | `CategorizeTransaction` | Classer une opération (liste vide : retirer la catégorie) ; redirige vers la ligne (`#t-{id}`), sans htmx |
 | `GET` | `/login` | — | Page de connexion (sans navigation) ; redirige vers `/setup` tant qu'aucun mot de passe n'existe |

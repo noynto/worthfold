@@ -65,6 +65,8 @@ On peut corriger **une échéance précise** sans toucher au paiement :
 
 L'échéance doit exister : une date qui n'est pas une échéance du rythme est refusée. Une échéance déjà honorée n'a plus rien à corriger.
 
+Les échéances d'un [prêt](loans.md) dont on connaît le compte prélevé sont aussi des paiements prévus, sans être gérées ici : elles apparaissent dans le calendrier, et se corrigent depuis le prêt.
+
 ## Rapprochement avec le réel
 
 Chaque échéance est rapprochée des opérations réelles du compte (`service::recurrence::payment_lines`). Une opération **honore** une échéance si son libellé contient le mot du paiement, si son sens est le bon, et si elle tombe de **3 jours avant à 7 jours après** la date (un prélèvement décalé par un week-end). Une opération n'honore qu'**une** échéance : chaque échéance prend la plus proche qui n'a pas déjà servi.

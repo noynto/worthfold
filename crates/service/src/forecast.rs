@@ -133,7 +133,11 @@ pub fn variable_spending(
 }
 
 /// Le prévisionnel des comptes courants. `start_balance` : ce que contiennent les comptes courants
-/// aujourd'hui ; `net_worth` : le patrimoine net d'aujourd'hui, s'il est calculable.
+/// aujourd'hui ; `net_worth` : le patrimoine net d'aujourd'hui, s'il est calculable ; `principal_repaid` : le
+/// capital que les échéances de prêt à venir remboursent, par date (la mensualité sort du compte, mais la dette
+/// baisse d'autant : seuls les intérêts appauvrissent).
+// Un paramètre par donnée lue : les regrouper dans une structure ne ferait que déplacer la liste.
+#[allow(clippy::too_many_arguments)]
 pub fn forecast(
     payments: &[PlannedPayment],
     exceptions: &[(shared::PlannedPaymentId, NaiveDate, ExceptionAction)],
@@ -141,6 +145,7 @@ pub fn forecast(
     categories: &[Category],
     start_balance: Money,
     net_worth: Option<Money>,
+    principal_repaid: &[(NaiveDate, Decimal)],
     today: NaiveDate,
 ) -> Forecast {
     let currency = start_balance.currency;
@@ -176,6 +181,12 @@ pub fn forecast(
             bucket.2 += occurrence.margin.amount;
         }
     }
+
+    let mut repaid_in: HashMap<NaiveDate, Decimal> = HashMap::new();
+    for (date, principal) in principal_repaid {
+        *repaid_in.entry(month_start(*date)).or_default() += principal;
+    }
+    let mut repaid = Decimal::ZERO;
 
     let days_in_first = Decimal::from((next_month(first) - first).num_days());
     let remaining_first = Decimal::from((next_month(first) - today).num_days() - 1) / days_in_first;
@@ -215,7 +226,8 @@ pub fn forecast(
                 expected: balance.expected + net - var.expected,
                 high: balance.high + net + margin - var.high,
             };
-            let gap = |b: Decimal| b - start_balance.amount;
+            repaid += repaid_in.get(&month).copied().unwrap_or_default();
+            let gap = |b: Decimal| b - start_balance.amount + repaid;
             ForecastMonth {
                 month,
                 planned_income: income,
@@ -346,6 +358,7 @@ mod tests {
             &[],
             eur(1000),
             Some(eur(11_000)),
+            &[],
             day(2026, 11, 30), // dernier jour : plus rien à courir ce mois-ci
         );
         // Novembre : plus d'échéance à venir.
@@ -385,6 +398,7 @@ mod tests {
             &[],
             eur(0),
             None,
+            &[],
             day(2026, 11, 30),
         );
         assert_eq!(f.variable, None);
@@ -401,6 +415,7 @@ mod tests {
             &[],
             eur(1000),
             None,
+            &[],
             day(2026, 11, 15),
         );
         // Novembre a 30 jours et le 15 est aujourd'hui : il en reste 15, donc la moitié de la moyenne.
@@ -419,9 +434,34 @@ mod tests {
             &[],
             eur(100),
             None,
+            &[],
             day(2026, 11, 10),
         );
         let first = f.first_below(Decimal::ZERO, |s| s.expected).unwrap();
         assert!(first.balance.expected < Decimal::ZERO);
+    }
+
+    #[test]
+    fn le_capital_rembourse_d_un_pret_n_appauvrit_pas() {
+        // Une mensualité de 1 000 € dont 900 € de capital : le solde baisse de 1 000 €, le patrimoine de 100 € seulement.
+        let echeance = payment("Pret", Direction::Out, 5, 1000, 0);
+        let f = forecast(
+            &[echeance],
+            &[],
+            &[],
+            &[],
+            eur(5000),
+            Some(eur(50_000)),
+            &[(day(2026, 12, 5), Decimal::from(900))],
+            day(2026, 11, 30),
+        );
+        let december = &f.months[1];
+        assert_eq!(december.balance.expected, Decimal::from(4000));
+        assert_eq!(december.net_worth.unwrap().expected, Decimal::from(49_900));
+        // Janvier : une seconde mensualité, mais plus de capital remboursé dans cet exemple.
+        assert_eq!(
+            f.months[2].net_worth.unwrap().expected,
+            Decimal::from(48_900)
+        );
     }
 }

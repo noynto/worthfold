@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use asset::{Asset, AssetKind, AssetProvider};
 use institution::InstitutionProvider;
+use loan::LoanProvider;
 use shared::{AssetId, Currency};
 use valuation::ValuationProvider;
 
@@ -11,6 +12,7 @@ use crate::{NOT_FOUND, UseCaseError};
 pub struct UpdateAsset {
     pub asset_provider: Arc<dyn AssetProvider>,
     pub valuation_provider: Arc<dyn ValuationProvider>,
+    pub loan_provider: Arc<dyn LoanProvider>,
     pub institution_provider: Arc<dyn InstitutionProvider>,
 }
 
@@ -50,12 +52,14 @@ impl UpdateAsset {
         let changes_currency = command.currency != asset.currency;
         let changes_direction = command.kind.is_liability() != asset.kind.is_liability();
         if changes_currency || changes_direction {
+            // Des conditions de prêt valent des valorisations : le tableau en fabrique, dans la devise et le sens du prêt.
             let valued = self
                 .valuation_provider
                 .read_all()
                 .await?
                 .iter()
-                .any(|v| v.asset_id == asset.id);
+                .any(|v| v.asset_id == asset.id)
+                || self.loan_provider.read(&asset.id).await?.is_some();
             if valued && changes_currency {
                 return Err(UseCaseError::refusal(format!(
                     "La devise de « {} » ne peut plus changer : l'actif a déjà des valorisations en {}.",
@@ -115,6 +119,7 @@ mod tests {
     async fn modifie_le_nom_et_le_type_d_un_actif_sans_historique() {
         let assets = Arc::new(InMemoryAssets::with([livret()]));
         let use_case = UpdateAsset {
+            loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: assets.clone(),
             valuation_provider: Arc::new(InMemoryValuations::default()),
             institution_provider: Arc::new(testing::InMemoryInstitutions::default()),
@@ -141,6 +146,7 @@ mod tests {
             valued_on: NaiveDate::from_ymd_opt(2026, 11, 9).unwrap(),
         };
         let use_case = UpdateAsset {
+            loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: Arc::new(InMemoryAssets::with([livret()])),
             valuation_provider: Arc::new(InMemoryValuations::with([valuation])),
             institution_provider: Arc::new(testing::InMemoryInstitutions::default()),

@@ -5,6 +5,7 @@ pub mod bank_csv;
 pub mod bank_pdf;
 pub mod budget;
 pub mod forecast;
+pub mod loans;
 pub mod recurrence;
 pub mod transactions;
 
