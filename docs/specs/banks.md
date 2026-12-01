@@ -15,7 +15,7 @@ Les banques n'ont pas de format d'export commun. Plutôt que de le deviner, wort
 | Encodage | UTF-8, ou Windows-1252 (Latin-1), fréquent chez les banques françaises. Un fichier qui n'est pas de l'UTF-8 valide est refusé avec le conseil de changer l'encodage |
 | Séparateur de colonnes | `;`, `,` ou tabulation |
 | Ligne de l'en-tête | Numéro de ligne (à partir de 1, de 1 à 100) de la ligne qui nomme les colonnes. Les lignes avant (nom du compte, période…) sont ignorées |
-| Colonne de la date, du libellé | Le nom de l'en-tête, tel qu'il est écrit dans le fichier ; la casse, les accents et les espaces en trop ne comptent pas |
+| Colonne de la date, du libellé | Le nom de l'en-tête, tel qu'il est écrit dans le fichier ; la casse, les accents et les espaces en trop ne comptent pas. **Ou son numéro** (`1` pour la première colonne) pour un export sans en-tête : la ligne désignée comme ligne d'en-tête est alors ignorée, comme les lignes avant elle. Un nom l'emporte sur un numéro. Exemple, Hello bank : la première ligne décrit le compte et son solde, puis viennent la date, le type, le sous-type, le libellé et le montant : ligne 1, date `1`, libellé `4`, montant `5`, `jj/mm/aaaa`, virgule |
 | Écriture des dates | `jj/mm/aaaa`, `jj/mm/aa`, `jj-mm-aaaa`, `jj.mm.aaaa` ou `aaaa-mm-jj` |
 | Montant | Soit **une colonne signée**, soit **deux colonnes** débit et crédit. Une colonne débit est toujours lue comme une dépense, saisie en positif ou en négatif |
 | Séparateur des décimales | Virgule (`1 234,56`) ou point (`1,234.56`). L'autre séparateur, les espaces, le signe euro et les lettres sont ignorés ; le signe moins typographique est accepté |

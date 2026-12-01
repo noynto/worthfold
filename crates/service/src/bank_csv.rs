@@ -113,7 +113,16 @@ fn find_columns(fields: &[&str], format: &CsvFormat, line: u64) -> Result<Column
     let headers: Vec<String> = fields.iter().map(|f| normalize(f)).collect();
     let find = |wanted: &str| -> Result<usize, String> {
         let normalized = normalize(wanted);
-        headers.iter().position(|h| *h == normalized).ok_or_else(|| {
+        // Un export sans en-tête (la ligne qui précède les opérations décrit le compte) : la colonne se désigne
+        // alors par son numéro, `1` pour la première. Un nom d'en-tête l'emporte sur un numéro.
+        let by_number = || {
+            normalized
+                .parse::<usize>()
+                .ok()
+                .filter(|n| *n >= 1)
+                .map(|n| n - 1)
+        };
+        headers.iter().position(|h| *h == normalized).or_else(by_number).ok_or_else(|| {
             let found: Vec<String> = fields
                 .iter()
                 .map(|f| f.trim())
@@ -438,5 +447,43 @@ mod tests {
         assert_eq!(lines[0].label, "Virement émis WEB M. DUPONT JEAN");
         assert_eq!(lines[0].amount, Decimal::new(-25_000, 2));
         assert_eq!(lines[1].amount, Decimal::new(120_000, 2));
+    }
+
+    /// Un export réel de Hello bank (anonymisé) : aucune ligne d'en-tête. La première ligne décrit le compte et son
+    /// solde ; viennent ensuite la date, le type, le sous-type, le libellé et le montant. Les colonnes se désignent
+    /// par leur numéro, et la première ligne sert d'« en-tête » ignoré.
+    #[test]
+    fn lit_un_export_de_hello_bank_sans_en_tete() {
+        let csv = "\"Compte de ch&egrave;ques\";\"Compte de ch&amp;egrave;ques\";****0000;30/11/2026;;475,95\n\
+                   02/11/2026;PRELEVEMENT;PRLV SEPA;PRLV SEPA EDF CLIENTS PARTICULIERS ECH/021126 LIB/DUPONT JEAN;-151,67\n\
+                   02/11/2026;VIREMENT;VIR SEPA RECU;VIR SEPA RECU /DE M. DUPONT /REF APPORT-MENSUEL;346,00\n\
+                   03/11/2026;PAIEMENT CB;FACTURE CARTE;FACTURE CARTE DU 031126 E.LECLERC NANCY CARTE 4609XXXXXXXX0000;-15,40\n";
+        let format = CsvFormat {
+            header_line: 1,
+            date_column: "1".into(),
+            label_column: "4".into(),
+            amount: AmountColumns::Signed("5".into()),
+            ..CsvFormat::suggested()
+        };
+        let lines = parse(csv.as_bytes(), &format).unwrap();
+        assert_eq!(lines.len(), 3);
+        assert_eq!(lines[0].date, NaiveDate::from_ymd_opt(2026, 11, 2).unwrap());
+        assert!(lines[0].label.starts_with("PRLV SEPA EDF"));
+        assert_eq!(lines[0].amount, Decimal::new(-15167, 2));
+        assert_eq!(lines[1].amount, Decimal::new(34600, 2));
+        assert_eq!(lines[2].amount, Decimal::new(-1540, 2));
+    }
+
+    #[test]
+    fn un_nom_d_en_tete_l_emporte_sur_un_numero() {
+        // Une colonne nommée « 2 », en troisième position : la trouver par son nom donne -5,00 ;
+        // la prendre pour un numéro donnerait la deuxième colonne, « Café », qui n'est pas un montant.
+        let csv = "Date;Libellé;2\n05/11/2026;Café;-5,00\n";
+        let format = CsvFormat {
+            amount: AmountColumns::Signed("2".into()),
+            ..signed()
+        };
+        let lines = parse(csv.as_bytes(), &format).unwrap();
+        assert_eq!(lines[0].amount, Decimal::new(-500, 2));
     }
 }

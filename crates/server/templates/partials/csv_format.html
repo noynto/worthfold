@@ -18,10 +18,10 @@
       {% for o in date_formats %}<option value="{{ o.0 }}"{% if o.0 == f.date_format %} selected{% endif %}>{{ o.1 }}</option>{% endfor %}
     </select>
   </label>
-  <label class="field-label">Colonne de la date
+  <label class="field-label">Colonne de la date <span class="text-on-surface-variant">(son nom, ou son numéro : 1 pour la première)</span>
     <input class="field" name="date_column" required maxlength="100" value="{{ f.date_column }}" autocomplete="off">
   </label>
-  <label class="field-label">Colonne du libellé
+  <label class="field-label">Colonne du libellé <span class="text-on-surface-variant">(nom ou numéro)</span>
     <input class="field" name="label_column" required maxlength="100" value="{{ f.label_column }}" autocomplete="off">
   </label>
   <label class="field-label">Séparateur des décimales
