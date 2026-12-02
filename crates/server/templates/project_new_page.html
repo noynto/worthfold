@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Nouveau projet · worthfold{% endblock %}
+{% block content %}
+
+<div class="flex items-center gap-2">
+  <a href="/projects" class="state-layer inline-flex min-h-12 items-center rounded-full px-4 text-label-large text-primary">← Projets</a>
+</div>
+
+<h1 class="px-2 text-headline-small">Nouveau projet</h1>
+
+{% if let Some(error) = error %}
+<p role="alert" class="rounded-lg bg-error-container px-4 py-3 text-body-medium text-on-error-container">{{ error }}</p>
+{% endif %}
+
+<section class="rounded-xl bg-surface-container-low p-4 md:p-6">
+  <form class="grid items-end gap-3 md:grid-cols-2" method="post" action="/projects">
+    <label class="field-label md:col-span-2">Nom
+      <input class="field" name="label" placeholder="Voyage au Japon" required>
+    </label>
+    <label class="field-label">Sens
+      <select class="field" name="kind">
+        <option value="expense" selected>Dépense</option>
+        <option value="gain">Gain</option>
+      </select>
+    </label>
+    <label class="field-label">Montant (€)
+      <input class="field" name="amount" inputmode="decimal" required>
+    </label>
+    <label class="field-label">Échéance
+      <input class="field" name="due_on" type="date" value="{{ today_iso }}" required>
+    </label>
+    <label class="field-label">Statut
+      <select class="field" name="status">
+        {% for (code, label) in statuses %}<option value="{{ code }}"{% if *code == "idea" %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="field-label">Certitude
+      <select class="field" name="certainty">
+        {% for (code, label) in certainties %}<option value="{{ code }}"{% if *code == "certain" %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="flex flex-wrap items-center gap-3 md:col-span-2">
+      <button class="btn-filled">Ajouter le projet</button>
+      <a href="/projects" class="btn-text">Annuler</a>
+    </div>
+  </form>
+  <p class="pt-3 text-label-medium text-on-surface-variant">Une idée est jugée mais jamais comptée dans les prévisions ; un projet décidé l'est. Le projet s'ajoute en dernier : monte-le dans la liste pour le prioriser.</p>
+</section>
+{% endblock %}

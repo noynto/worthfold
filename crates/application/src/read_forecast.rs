@@ -5,6 +5,7 @@ use budget::BudgetProvider;
 use category::CategoryProvider;
 use chrono::NaiveDate;
 use loan::LoanProvider;
+use project::{ProjectProvider, ProjectStatus};
 use recurrence::RecurrenceProvider;
 use rust_decimal::Decimal;
 use savings::SavingsProvider;
@@ -22,6 +23,7 @@ pub struct ReadForecast {
     pub valuation_provider: Arc<dyn ValuationProvider>,
     pub loan_provider: Arc<dyn LoanProvider>,
     pub savings_provider: Arc<dyn SavingsProvider>,
+    pub project_provider: Arc<dyn ProjectProvider>,
     pub transaction_provider: Arc<dyn TransactionProvider>,
     pub category_provider: Arc<dyn CategoryProvider>,
     pub budget_provider: Arc<dyn BudgetProvider>,
@@ -32,6 +34,8 @@ pub struct Query {
     /// La date du jour, fournie par l'appelant.
     pub today: NaiveDate,
     pub currency: Currency,
+    /// Ajouter au prévisionnel les projets décidés (voir `service::projects`).
+    pub with_projects: bool,
 }
 
 pub struct Output {
@@ -44,6 +48,8 @@ pub struct Output {
     pub payments: usize,
     /// Les opérations en attente des comptes courants : leur nombre et leur somme (déjà ajoutée au solde de départ).
     pub pending: (usize, Decimal),
+    /// Le nombre de projets décidés ajoutés au prévisionnel (zéro sans `with_projects`).
+    pub projects: usize,
 }
 
 impl ReadForecast {
@@ -134,21 +140,45 @@ impl ReadForecast {
             recommended_cushion(&transactions, &categories, query.today, currency).map(|c| c.amount)
         });
 
+        let base = forecast(
+            &payments,
+            &exceptions,
+            &with_pending,
+            &categories,
+            Money::new(start, currency),
+            net_worth,
+            &other_changes,
+            query.today,
+        );
+        let (forecast, projects) = if query.with_projects {
+            // Ce qui est déjà dépensé d'un projet (les opérations que la personne y a rattachées) est dans le solde :
+            // on ne compte plus que le reste.
+            let projects = self.project_provider.read_all().await?;
+            let links = self.project_provider.read_links().await?;
+            let projects = service::projects::remaining(
+                &projects,
+                &service::projects::linked(&links, &transactions),
+            );
+            let planned = projects
+                .iter()
+                .filter(|p| {
+                    p.status == ProjectStatus::Planned
+                        && p.amount.currency == currency
+                        && !p.amount.amount.is_zero()
+                })
+                .count();
+            (service::projects::apply(&base, &projects), planned)
+        } else {
+            (base, 0)
+        };
+
         Ok(Output {
-            forecast: forecast(
-                &payments,
-                &exceptions,
-                &with_pending,
-                &categories,
-                Money::new(start, currency),
-                net_worth,
-                &other_changes,
-                query.today,
-            ),
+            forecast,
             cushion,
             accounts: current.len(),
             payments: payments.len(),
             pending: (pending.len(), pending_total),
+            projects,
         })
     }
 }
@@ -209,6 +239,7 @@ mod tests {
         };
         let output = ReadForecast {
             savings_provider: Arc::new(testing::InMemorySavings::default()),
+            project_provider: Arc::new(testing::InMemoryProjects::default()),
             loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: Arc::new(InMemoryAssets::with([
                 account("compte", AssetKind::BankAccount),
@@ -226,6 +257,7 @@ mod tests {
         .handle(Query {
             today: day(11, 30),
             currency: Currency::Eur,
+            with_projects: false,
         })
         .await
         .unwrap();
@@ -278,6 +310,7 @@ mod tests {
             .unwrap();
         let output = ReadForecast {
             savings_provider: Arc::new(testing::InMemorySavings::default()),
+            project_provider: Arc::new(testing::InMemoryProjects::default()),
             loan_provider: Arc::new(testing::InMemoryLoans::default()),
             asset_provider: Arc::new(InMemoryAssets::with([
                 account("compte", AssetKind::BankAccount),
@@ -305,6 +338,7 @@ mod tests {
         .handle(Query {
             today: day(11, 30),
             currency: Currency::Eur,
+            with_projects: false,
         })
         .await
         .unwrap();

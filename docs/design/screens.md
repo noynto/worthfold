@@ -6,7 +6,7 @@ Application des [fondations](foundations.md) aux écrans de worthfold. Templates
 
 - Fond `surface`, police Roboto Flex, texte `body-large`.
 - Une colonne centrée (`max-w-3xl`), cartes empilées avec `gap-4`.
-- **Navigation** : cinq destinations, « Accueil » (le tableau de bord), « Actifs », « Budget », « Prévisions » et « Réglages ». Un seul `nav` s'adapte à la largeur (navigation adaptative M3) : sous 768 px, une **barre de navigation** fixée en bas (80 px) ; à partir de 768 px, un **rail de navigation** fixé à gauche (96 px de large). Chaque destination est une icône (SVG en ligne, décorative) dans une pilule de 64 × 32 px, avec son libellé dessous (`label-medium`, en gras pour la page active). La page active porte l'indicateur `secondary-container` et `aria-current="page"` ; la page d'un actif active « Actifs », et chaque page de configuration (Paiements, Banques, Connexion bancaire, Catégories, Compte) active « Réglages ». Sans JavaScript. Le contenu laisse la place du rail (marge gauche) ou de la barre (marge basse), et la snackbar passe au-dessus de la barre.
+- **Navigation** : cinq destinations, « Accueil » (le tableau de bord), « Actifs », « Budget », « Prévisions » et « Réglages ». Un seul `nav` s'adapte à la largeur (navigation adaptative M3) : sous 768 px, une **barre de navigation** fixée en bas (80 px) ; à partir de 768 px, un **rail de navigation** fixé à gauche (96 px de large). Chaque destination est une icône (SVG en ligne, décorative) dans une pilule de 64 × 32 px, avec son libellé dessous (`label-medium`, en gras pour la page active). La page active porte l'indicateur `secondary-container` et `aria-current="page"` ; la page d'un actif active « Actifs », et chaque page de configuration (Paiements, Projets, Banques, Connexion bancaire, Catégories, Compte) active « Réglages ». Sans JavaScript. Le contenu laisse la place du rail (marge gauche) ou de la barre (marge basse), et la snackbar passe au-dessus de la barre.
 
 ## Consulter, parcourir, agir
 
@@ -119,7 +119,7 @@ Lien « ← Paiements », titre « Nouveau paiement », puis un formulaire en bl
 
 ## Prévisions (`forecast_page.html`)
 
-Page en lecture seule. De haut en bas :
+Page en lecture seule. Le titre porte un bouton tonal « Avec les projets » (ou « Sans les projets » une fois activé, `/forecast?projets=1`) : voir [Projets](../specs/projects.md). De haut en bas :
 
 1. **Solde d'aujourd'hui** des comptes courants.
 2. **Alertes** (`bg-error-container`, `role="alert"`) : découvert attendu ou possible, passage sous le matelas.
@@ -127,6 +127,17 @@ Page en lecture seule. De haut en bas :
 4. **Évolution prévue** : la courbe du solde attendu (trait plein) et la fourchette du prudent au favorable (pointillés et bande), du jour à la fin de la période. C'est le même SVG que le graphique du tableau de bord (`chart.rs`) ; chaque point donne sa date, son solde et sa fourchette au survol.
 5. **Sur quoi ça repose** : les hypothèses en phrases, juste sous la courbe, car elles conditionnent la lecture des chiffres.
 6. **Détail mois après mois**, zone repliée : solde attendu, mouvement du mois, fourchette ; « sous le matelas » et « à découvert » sont dits en toutes lettres, pas par la seule couleur. Règles : [Prévisions](../specs/forecast.md).
+
+## Projets (`projects_page.html`)
+
+Page du menu Réglages. De haut en bas :
+
+1. **Titre** et, à droite, un bouton tonal « Prévisions avec les projets » et un bouton plein « Ajouter un projet » vers `/projects/new` ; une phrase qui dit que l'ordre de la liste est l'ordre de priorité et ce que « faisable » veut dire (le matelas) ; un message d'erreur éventuel.
+2. **Par ordre de priorité** : une ligne par projet (rang, nom, statut · certitude · échéance, montant en `error` pour une dépense). Sous chaque projet, sa **jauge** (`progress` `meter`, avec le texte « 1 400,00 € dépensés sur 6 000,00 € (23 %) · Reste 4 600,00 € » ; `meter-near` une fois atteinte, `meter-over` et texte `error` si dépassée). Sous une dépense encore à faire, le **verdict** en texte (« Faisable », « Juste : entame le matelas », « Non faisable : découvert », « Trop loin pour être jugé ») coloré par rôle (`primary`, `tertiary`, `error`), puis ses phrases d'explication (marge ou manque, épargne mensuelle, premier mois faisable)  : la couleur ne porte jamais seule l'information. Boutons texte « Monter » et « Descendre » (absents aux extrémités), « Supprimer » (confirmation htmx), et trois sections repliées : « Opérations rattachées (n) » (la liste, « Détacher »), « Rattacher des opérations » (cases à cocher, « Rattacher les opérations cochées ») et « Modifier » (nom, sens, montant, échéance, statut, certitude).
+
+### Ajouter un projet (`project_new_page.html`, `/projects/new`)
+
+Nom, sens (dépense ou gain), montant, échéance, statut, et certitude ; « Ajouter le projet » et « Annuler ». Un projet neuf est une idée certaine, ajoutée en dernier dans l'ordre de priorité. Un refus rouvre la page avec le message. Règles : [Projets](../specs/projects.md).
 
 ## Connexion bancaire (`bank_page.html`, `/bank`)
 
@@ -142,7 +153,7 @@ Les pages **Connexion** et **Première configuration** n'ont pas de navigation (
 - **Connexion** : un champ « Mot de passe » (focus à l'ouverture) et « Se connecter ». Un refus s'affiche au-dessus du formulaire (`bg-error-container`, `role="alert"`) ; il ne dit jamais ce qui manque (« Mot de passe incorrect. »). Après trop d'essais, il dit combien d'attente.
 - **Première configuration** (seulement tant qu'aucun mot de passe n'existe) : le code de configuration affiché dans la console, le mot de passe et sa confirmation, avec l'exigence de longueur écrite. Une fois enregistré, l'utilisateur est connecté.
 - **Banques** (Réglages, `/banks`) : la liste des banques, chacune avec son nombre de comptes et son format CSV en une ligne, repliée dans un `details` « Modifier » (les réglages, « Enregistrer les réglages », « Supprimer la banque » avec confirmation htmx). Un encadré « Relevé PDF (facultatif) » règle la lecture des PDF. Le titre porte un bouton plein « Nouvelle banque » vers `/banks/new` (`bank_new_page.html`) : le nom et les mêmes réglages, préremplis avec le format le plus courant, « Ajouter la banque » et « Annuler ». Règles : [Banques et format CSV](../specs/banks.md).
-- **Réglages** (`/settings`) : l'index des cinq pages de configuration, une liste de lignes à deux niveaux (titre et une phrase), séparées et terminées par un chevron comme la liste des Actifs, qui mènent à Paiements, Banques, Connexion bancaire, Catégories et Compte.
+- **Réglages** (`/settings`) : l'index des six pages de configuration, une liste de lignes à deux niveaux (titre et une phrase), séparées et terminées par un chevron comme la liste des Actifs, qui mènent à Paiements, Projets, Banques, Connexion bancaire, Catégories et Compte.
 - **Compte** (Réglages) : « Changer le mot de passe » (actuel, nouveau, confirmation) et « Se déconnecter ». Le changement ferme les autres sessions, et le dit.
 
 Tous ces formulaires sont des envois classiques (sans htmx) : une redirection, et la confirmation éventuelle dans la snackbar.

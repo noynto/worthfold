@@ -19,6 +19,10 @@ La page **Prévisions** (`/forecast`) projette le solde des comptes courants, pu
 
 La fourchette s'élargit avec les mois : les marges et les écarts s'additionnent.
 
+## Les projets
+
+Un bouton « Avec les projets » (`/forecast?projets=1`) ajoute au solde et au patrimoine projetés les [projets](projects.md) **décidés**, à partir du mois de leur échéance (pour leur reste : ce que les opérations rattachées ont déjà dépensé est dans le solde), selon le scénario (les gains incertains ne comptent que dans le favorable, les probables pas dans le prudent). Sans lui, les prévisions ignorent les projets.
+
 ## Les alertes
 
 - Le solde **attendu** passe à découvert : la page le dit, avec le mois.
@@ -31,4 +35,5 @@ La fourchette s'élargit avec les mois : les marges et les écarts s'additionnen
 - Un revenu qui n'est pas déclaré en paiement prévu n'est pas prévu : déclare le salaire.
 - Sans mois complet de relevés, les dépenses variables sont nulles et la page l'écrit.
 - Un prêt dont on connaît les conditions est modélisé ([Prêts](loans.md)) : sa mensualité est une échéance, et la dette baisse du capital remboursé. Un prêt sans conditions reste à sa dernière valorisation.
+- Les [projets](projects.md) ne sont dans les chiffres que sur demande (« Avec les projets »), et seulement s'ils sont décidés.
 - Tout est en euros, comme le reste de l'application.

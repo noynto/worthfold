@@ -15,6 +15,7 @@ use category::{Category, CategoryProvider, CategoryRule};
 use chrono::{DateTime, NaiveDate, Utc};
 use institution::{Institution, InstitutionProvider, PdfReader, PositionedWord};
 use loan::{Loan, LoanProvider};
+use project::{Project, ProjectProvider};
 use recurrence::{ExceptionAction, PlannedPayment, RecurrenceProvider};
 use savings::{Savings, SavingsProvider};
 use shared::{
@@ -818,6 +819,87 @@ impl SavingsProvider for InMemorySavings {
 
     async fn delete(&self, asset_id: &AssetId) -> anyhow::Result<()> {
         self.0.lock().unwrap().retain(|s| &s.asset_id != asset_id);
+        Ok(())
+    }
+}
+
+#[derive(Default)]
+pub struct InMemoryProjects(
+    Mutex<Vec<Project>>,
+    Mutex<Vec<(shared::ProjectId, shared::TransactionId)>>,
+);
+
+impl InMemoryProjects {
+    pub fn with(projects: impl IntoIterator<Item = Project>) -> Self {
+        Self(Mutex::new(projects.into_iter().collect()), Mutex::default())
+    }
+
+    /// Des opérations déjà rattachées, pour les tests.
+    pub fn with_links(
+        projects: impl IntoIterator<Item = Project>,
+        links: impl IntoIterator<Item = (shared::ProjectId, shared::TransactionId)>,
+    ) -> Self {
+        Self(
+            Mutex::new(projects.into_iter().collect()),
+            Mutex::new(links.into_iter().collect()),
+        )
+    }
+}
+
+#[async_trait]
+impl ProjectProvider for InMemoryProjects {
+    async fn read_all(&self) -> anyhow::Result<Vec<Project>> {
+        let mut all = self.0.lock().unwrap().clone();
+        all.sort_by(|a, b| (a.rank, &a.id).cmp(&(b.rank, &b.id)));
+        Ok(all)
+    }
+
+    async fn read(&self, id: &shared::ProjectId) -> anyhow::Result<Option<Project>> {
+        Ok(self.0.lock().unwrap().iter().find(|p| &p.id == id).cloned())
+    }
+
+    async fn write(&self, project: &Project) -> anyhow::Result<()> {
+        let mut all = self.0.lock().unwrap();
+        all.retain(|p| p.id != project.id);
+        all.push(project.clone());
+        Ok(())
+    }
+
+    async fn delete(&self, id: &shared::ProjectId) -> anyhow::Result<()> {
+        self.0.lock().unwrap().retain(|p| &p.id != id);
+        self.1.lock().unwrap().retain(|(project, _)| project != id);
+        Ok(())
+    }
+
+    async fn read_links(&self) -> anyhow::Result<Vec<(shared::ProjectId, shared::TransactionId)>> {
+        Ok(self.1.lock().unwrap().clone())
+    }
+
+    async fn link(
+        &self,
+        id: &shared::ProjectId,
+        transactions: &[shared::TransactionId],
+    ) -> anyhow::Result<()> {
+        let mut links = self.1.lock().unwrap();
+        for transaction in transactions {
+            links.retain(|(_, t)| t != transaction);
+            links.push((id.clone(), transaction.clone()));
+        }
+        Ok(())
+    }
+
+    async fn unlink(&self, transaction: &shared::TransactionId) -> anyhow::Result<()> {
+        self.1.lock().unwrap().retain(|(_, t)| t != transaction);
+        Ok(())
+    }
+
+    async fn write_order(&self, ids: &[shared::ProjectId]) -> anyhow::Result<()> {
+        let mut all = self.0.lock().unwrap();
+        for (index, id) in ids.iter().enumerate() {
+            if let Some(project) = all.iter_mut().find(|p| &p.id == id) {
+                project.rank = u32::try_from(index + 1).unwrap_or(u32::MAX);
+            }
+        }
         Ok(())
     }
 }

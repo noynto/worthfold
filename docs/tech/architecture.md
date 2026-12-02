@@ -18,6 +18,7 @@ crates/
 ├── auth/            domaine de l'authentification : Credential, Session, Throttle, traits AuthProvider et PasswordHasher
 ├── bank/            domaine de la connexion bancaire : BankConnection, BankAccount, traits BankConnectionProvider et BankAggregator (le port de l'agrégateur)
 ├── savings/         domaine de l'épargne : Savings (conditions d'un livret), Anchor, Movement, `Savings::simulate` (intérêts par quinzaine), trait SavingsProvider
+├── project/         domaine des projets financiers : Project (gain ou dépense à une échéance, rang de priorité), ProjectStatus, Certainty, trait ProjectProvider
 ├── loan/            domaine des prêts : Loan (conditions), Anchor, Installment, `Loan::schedule`, trait LoanProvider
 ├── recurrence/      domaine des paiements prévus : PlannedPayment, Schedule, Amount, Window, `occurrences`, trait RecurrenceProvider
 ├── service/         règles pures qui croisent plusieurs domaines
@@ -33,7 +34,7 @@ crates/
 ```
 bootstrap (binaire) ──▶ server ─────────┐
         │                               ▼
-        ├──────────────────────────▶ application ──▶ service ──▶ asset, valuation, transaction, category, institution, budget, loan, savings, recurrence, bank, auth, shared
+        ├──────────────────────────▶ application ──▶ service ──▶ asset, valuation, transaction, category, institution, budget, loan, savings, project, recurrence, bank, auth, shared
         │
         └──▶ infrastructure ──▶ asset, valuation, transaction, category, institution, budget, loan, savings, recurrence, bank, auth, shared
 ```
@@ -82,7 +83,7 @@ impl RecordValuation {
 - L'`Output` porte tout ce dont l'appelant a besoin (`ReadAsset` rend l'actif et son historique trié, du plus récent au plus ancien).
 - `UseCaseError::Refusal(String)` : un refus de règle métier, avec un message en français prêt à être affiché. `UseCaseError::Technical(anyhow::Error)` : une panne, convertie automatiquement par `?`.
 
-Cas d'usage actuels : `AddAsset`, `ReadAsset`, `UpdateAsset`, `DeleteAsset`, `RecordValuation`, `DeleteValuation`, `ReadNetWorth`, `ReadNetWorthHistory`, `ImportTransactions`, `ReadTransactions`, `ReadCategories`, `AddCategory`, `AddDefaultCategories`, `DeleteCategory`, `AddCategoryRule`, `DeleteCategoryRule`, `ApplyCategoryRules`, `CategorizeTransaction`, `ReadBudget`, `SetEnvelope`, `SaveSavingsPlan`, `ReadPlannedPayments`, `AddPlannedPayment`, `DeletePlannedPayment`, `AddAmountStep`, `SetOccurrenceException`, `AcceptRecurrenceSuggestion`, `SaveLoan`, `DeleteLoan`, `SaveSavings`, `DeleteSavings`.
+Cas d'usage actuels : `AddAsset`, `ReadAsset`, `UpdateAsset`, `DeleteAsset`, `RecordValuation`, `DeleteValuation`, `ReadNetWorth`, `ReadNetWorthHistory`, `ImportTransactions`, `ReadTransactions`, `ReadCategories`, `AddCategory`, `AddDefaultCategories`, `DeleteCategory`, `AddCategoryRule`, `DeleteCategoryRule`, `ApplyCategoryRules`, `CategorizeTransaction`, `ReadBudget`, `SetEnvelope`, `SaveSavingsPlan`, `ReadPlannedPayments`, `AddPlannedPayment`, `DeletePlannedPayment`, `AddAmountStep`, `SetOccurrenceException`, `AcceptRecurrenceSuggestion`, `SaveLoan`, `DeleteLoan`, `SaveSavings`, `DeleteSavings`, `SaveProject`, `DeleteProject`, `MoveProject`, `LinkProjectTransactions`, `UnlinkProjectTransaction`, `ReadProjects`.
 
 ## Services (`service`)
 
@@ -96,7 +97,7 @@ Côté web, `handlers::today()` est la seule lecture de la date du jour : chaque
 
 ## Infrastructure
 
-`PersistedAssets`, `PersistedValuations`, `PersistedTransactions`, `PersistedCategories`, `PersistedBudget`, `PersistedLoans`, `PersistedSavings` et `PersistedRecurrence` implémentent les providers avec sqlx. Les requêtes sont écrites en SQL, avec des paramètres `?` : aucune valeur n'est concaténée dans une requête. Voir [Développement](development.md#base-de-données).
+`PersistedAssets`, `PersistedValuations`, `PersistedTransactions`, `PersistedCategories`, `PersistedBudget`, `PersistedLoans`, `PersistedSavings`, `PersistedProjects` et `PersistedRecurrence` implémentent les providers avec sqlx. Les requêtes sont écrites en SQL, avec des paramètres `?` : aucune valeur n'est concaténée dans une requête. Voir [Développement](development.md#base-de-données).
 
 ## Handlers (`server`)
 

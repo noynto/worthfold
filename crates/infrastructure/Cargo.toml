@@ -13,6 +13,7 @@ async-trait = "0.1.92"
 chrono = "0.4.45"
 savings = { package = "worthfold-savings", path = "../savings" }
 loan = { package = "worthfold-loan", path = "../loan" }
+project = { package = "worthfold-project", path = "../project" }
 recurrence = { package = "worthfold-recurrence", path = "../recurrence" }
 shared = { package = "worthfold-shared", path = "../shared" }
 sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate", "chrono", "rust_decimal"] }

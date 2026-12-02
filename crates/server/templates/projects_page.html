@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Projets · worthfold{% endblock %}
+{% block snackbar %}{% if let Some(flash) = flash %}<p class="snackbar">{{ flash }}</p>{% endif %}{% endblock %}
+{% block content %}
+
+<div class="flex flex-wrap items-center justify-between gap-3 px-2">
+  <h1 class="text-headline-small">Projets</h1>
+  <div class="flex flex-wrap items-center gap-2">
+    <a href="/forecast?projets=1" class="btn-tonal">Prévisions avec les projets</a>
+    <a href="/projects/new" class="btn-filled">Ajouter un projet</a>
+  </div>
+</div>
+<p class="px-2 text-body-medium text-on-surface-variant">Un gain ou une dépense que tu envisages, à une échéance. L'ordre de la liste est l'ordre de priorité : chaque dépense est jugée une fois payés les projets qui la précèdent. {{ level }}</p>
+
+{% if let Some(error) = error %}
+<p role="alert" class="rounded-lg bg-error-container px-4 py-3 text-body-medium text-on-error-container">{{ error }}</p>
+{% endif %}
+<p id="error-projects" role="alert" class="rounded-lg bg-error-container px-4 py-3 text-body-medium text-on-error-container empty:hidden"></p>
+
+<section class="rounded-xl bg-surface-container-low p-2 md:p-3" aria-labelledby="projects-title">
+  <h2 id="projects-title" class="px-4 pb-1 pt-3 text-title-medium">Par ordre de priorité</h2>
+  {% if rows.is_empty() %}
+  <p class="px-4 py-4 text-body-medium text-on-surface-variant">Aucun projet pour l'instant : voyage, travaux, véhicule, prime attendue… ajoute le premier avec le bouton « Ajouter un projet ».</p>
+  {% else %}
+  <ol class="divide-y divide-outline-variant">
+    {% for row in rows %}
+    <li class="px-4 py-3">
+      <div class="flex items-start gap-4">
+        <span class="w-6 shrink-0 text-title-medium tabular-nums text-on-surface-variant">{{ row.rank }}</span>
+        <span class="min-w-0 grow">
+          <span class="block break-words text-title-medium">{{ row.label }}</span>
+          <span class="block text-body-medium text-on-surface-variant">{{ row.status }} · {{ row.certainty }} · pour le {{ row.due }}</span>
+        </span>
+        <span class="shrink-0 whitespace-nowrap text-title-medium tabular-nums {% if row.negative %}text-error{% endif %}">{{ row.amount }}</span>
+      </div>
+      <div class="mt-2 pl-10">
+        <progress class="meter {% if row.gauge.state == "over" %}meter-over{% else if row.gauge.state == "done" %}meter-near{% endif %}" max="100" value="{{ row.gauge.value }}" aria-label="{{ row.label }} : {{ row.gauge.percent }} % déjà fait">{{ row.gauge.percent }} %</progress>
+        <p class="mt-1 text-label-medium tabular-nums {% if row.gauge.state == "over" %}text-error{% else %}text-on-surface-variant{% endif %}">{{ row.gauge.text }} ({{ row.gauge.percent }} %) · {{ row.gauge.status }}</p>
+      </div>
+      {% if let Some(verdict) = row.verdict %}
+      <div class="mt-2 pl-10">
+        <p class="text-label-large {% if verdict.tone == "bad" %}text-error{% else if verdict.tone == "tight" %}text-tertiary{% else %}text-primary{% endif %}">{{ verdict.headline }}</p>
+        {% for line in verdict.detail %}<p class="text-body-medium text-on-surface-variant">{{ line }}</p>{% endfor %}
+      </div>
+      {% endif %}
+      <div class="mt-1 flex flex-wrap items-center gap-2 pl-10">
+        {% if !row.first %}
+        <form method="post" action="/projects/{{ row.id }}/move">
+          <input type="hidden" name="direction" value="up">
+          <button class="btn-text" aria-label="Monter {{ row.label }} dans la priorité">Monter</button>
+        </form>
+        {% endif %}
+        {% if !row.last %}
+        <form method="post" action="/projects/{{ row.id }}/move">
+          <input type="hidden" name="direction" value="down">
+          <button class="btn-text" aria-label="Descendre {{ row.label }} dans la priorité">Descendre</button>
+        </form>
+        {% endif %}
+        <form method="post" action="/projects/{{ row.id }}/delete"
+              hx-post="/projects/{{ row.id }}/delete" hx-target="#error-projects" hx-swap="innerHTML" hx-disabled-elt="find button"
+              hx-confirm="{{ row.delete_confirm }}">
+          <button class="btn-text-error" aria-label="Supprimer le projet {{ row.label }}">Supprimer</button>
+        </form>
+      </div>
+      <details class="mt-1 pl-10">
+        <summary class="state-layer inline-flex min-h-12 cursor-pointer list-none items-center rounded-md px-2 text-label-large text-primary [&::-webkit-details-marker]:hidden">Opérations rattachées ({{ row.linked.len() }})</summary>
+        {% if !row.linked.is_empty() %}
+        <ul class="divide-y divide-outline-variant">
+          {% for op in row.linked %}
+          <li class="flex items-center gap-3 py-1">
+            <span class="w-24 shrink-0 text-body-medium tabular-nums text-on-surface-variant">{{ op.date }}</span>
+            <span class="min-w-0 grow break-words text-body-medium">{{ op.label }}</span>
+            <span class="shrink-0 whitespace-nowrap text-body-medium tabular-nums">{{ op.amount }}</span>
+            <form method="post" action="/projects/transactions/{{ op.id }}/unlink">
+              <button class="btn-text-error" aria-label="Détacher {{ op.label }} de {{ row.label }}">Détacher</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </details>
+      <details class="mt-1 pl-10">
+        <summary class="state-layer inline-flex min-h-12 cursor-pointer list-none items-center rounded-md px-2 text-label-large text-primary [&::-webkit-details-marker]:hidden">Rattacher des opérations</summary>
+        {% if row.candidates.is_empty() %}
+        <p class="pb-2 text-body-medium text-on-surface-variant">Aucune opération libre de ce sens : importe un relevé ou détache-en une d'un autre projet.</p>
+        {% else %}
+        <form method="post" action="/projects/{{ row.id }}/transactions">
+          <p class="pb-1 text-label-medium text-on-surface-variant">Les opérations qu'aucun projet n'a encore, de la plus récente à la plus ancienne. Coche celles qui font partie de « {{ row.label }} ».</p>
+          <ul class="divide-y divide-outline-variant">
+            {% for op in row.candidates %}
+            <li>
+              <label class="flex min-h-12 cursor-pointer items-center gap-3 py-1">
+                <input type="checkbox" name="transaction_id" value="{{ op.id }}" class="size-5 shrink-0 accent-primary">
+                <span class="w-24 shrink-0 text-body-medium tabular-nums text-on-surface-variant">{{ op.date }}</span>
+                <span class="min-w-0 grow break-words text-body-medium">{{ op.label }}</span>
+                <span class="shrink-0 whitespace-nowrap text-body-medium tabular-nums">{{ op.amount }}</span>
+              </label>
+            </li>
+            {% endfor %}
+          </ul>
+          <button class="btn-tonal mt-2">Rattacher les opérations cochées</button>
+        </form>
+        {% endif %}
+      </details>
+      <details class="mt-1 pl-10">
+        <summary class="state-layer inline-flex min-h-12 cursor-pointer list-none items-center rounded-md px-2 text-label-large text-primary [&::-webkit-details-marker]:hidden">Modifier</summary>
+        <form class="grid items-end gap-3 pb-2 md:grid-cols-2" method="post" action="/projects/{{ row.id }}">
+          <label class="field-label md:col-span-2">Nom
+            <input class="field" name="label" value="{{ row.label }}" required>
+          </label>
+          <label class="field-label">Sens
+            <select class="field" name="kind">
+              <option value="expense"{% if !row.is_gain %} selected{% endif %}>Dépense</option>
+              <option value="gain"{% if row.is_gain %} selected{% endif %}>Gain</option>
+            </select>
+          </label>
+          <label class="field-label">Montant (€)
+            <input class="field" name="amount" inputmode="decimal" value="{{ row.form_amount }}" required>
+          </label>
+          <label class="field-label">Échéance
+            <input class="field" name="due_on" type="date" value="{{ row.form_due }}" required>
+          </label>
+          <label class="field-label">Statut
+            <select class="field" name="status">
+              {% for (code, label) in statuses %}<option value="{{ code }}"{% if *code == row.status_code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="field-label">Certitude
+            <select class="field" name="certainty">
+              {% for (code, label) in certainties %}<option value="{{ code }}"{% if *code == row.certainty_code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+          <button class="btn-filled md:col-span-2">Enregistrer</button>
+        </form>
+      </details>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+</section>
+
+{% endblock %}

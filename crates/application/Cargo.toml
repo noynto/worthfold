@@ -13,6 +13,7 @@ rust_decimal = "1.43.0"
 service = { package = "worthfold-service", path = "../service" }
 savings = { package = "worthfold-savings", path = "../savings" }
 loan = { package = "worthfold-loan", path = "../loan" }
+project = { package = "worthfold-project", path = "../project" }
 recurrence = { package = "worthfold-recurrence", path = "../recurrence" }
 shared = { package = "worthfold-shared", path = "../shared" }
 thiserror = "2.0.21"

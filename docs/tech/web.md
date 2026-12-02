@@ -64,6 +64,14 @@ Les pages sont rendues côté serveur avec askama ; **htmx** fait les mises à j
 | `POST` | `/payments/{id}/delete` | `DeletePlannedPayment` | Supprimer un paiement (confirmation htmx) |
 | `POST` | `/payments/{id}/steps` | `AddAmountStep` | Ajouter un palier de montant |
 | `POST` | `/payments/{id}/occurrences/{date}` | `SetOccurrenceException` | Sauter une échéance, en changer le montant (`action=amount`) ou la rétablir (`action=clear`) |
+| `GET` | `/projects` | `ReadProjects` | Page Projets : liste par priorité avec faisabilité, formulaires d'ajout et de modification |
+| `GET` | `/projects/new` | aucun | Page d'ajout d'un projet (formulaire ; rien à lire) |
+| `POST` | `/projects` | `SaveProject` | Ajouter un projet (en dernier dans l'ordre), sans htmx |
+| `POST` | `/projects/{id}` | `SaveProject` | Modifier un projet (son rang ne change pas) |
+| `POST` | `/projects/{id}/move` | `MoveProject` | Monter ou descendre un projet d'un rang (`direction=up` ou `down`) |
+| `POST` | `/projects/{id}/transactions` | `LinkProjectTransactions` | Rattacher des opérations à un projet (cases cochées, clé `transaction_id` répétée) |
+| `POST` | `/projects/transactions/{id}/unlink` | `UnlinkProjectTransaction` | Détacher une opération de son projet |
+| `POST` | `/projects/{id}/delete` | `DeleteProject` | Supprimer un projet (confirmation htmx) |
 | `GET` | `/budget`, `/budget/{mois}` | `ReadBudget` | Page Budget d'un mois (`2026-10`) : synthèse, enveloppes, épargne ; le mois en cours par défaut, page « Mois introuvable » (404) si l'adresse n'est pas un mois |
 | `POST` | `/budget/{mois}/envelopes` | `SetEnvelope` | Fixer un plafond à partir du mois, sans htmx |
 | `POST` | `/budget/{mois}/envelopes/{category_id}/remove` | `SetEnvelope` | Retirer une enveloppe à partir du mois (confirmation htmx) |

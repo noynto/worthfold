@@ -12,6 +12,7 @@ csv = "1.4.0"
 rust_decimal = "1.43.0"
 savings = { package = "worthfold-savings", path = "../savings" }
 loan = { package = "worthfold-loan", path = "../loan" }
+project = { package = "worthfold-project", path = "../project" }
 recurrence = { package = "worthfold-recurrence", path = "../recurrence" }
 shared = { package = "worthfold-shared", path = "../shared" }
 budget = { package = "worthfold-budget", path = "../budget" }

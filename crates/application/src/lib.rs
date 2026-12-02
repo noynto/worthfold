@@ -22,14 +22,17 @@ pub mod delete_category_rule;
 pub mod delete_institution;
 pub mod delete_loan;
 pub mod delete_planned_payment;
+pub mod delete_project;
 pub mod delete_savings;
 pub mod delete_valuation;
 pub mod import_transactions;
 mod institution_format;
 pub mod link_bank_account;
+pub mod link_project_transactions;
 pub mod list_banks;
 pub mod login;
 pub mod logout;
+pub mod move_project;
 pub mod read_asset;
 pub mod read_bank_connections;
 pub mod read_budget;
@@ -39,10 +42,12 @@ pub mod read_institutions;
 pub mod read_net_worth;
 pub mod read_net_worth_history;
 pub mod read_planned_payments;
+pub mod read_projects;
 pub mod read_transactions;
 pub mod record_valuation;
 pub mod reset_password;
 pub mod save_loan;
+pub mod save_project;
 pub mod save_savings;
 pub mod save_savings_plan;
 mod session;
@@ -51,6 +56,7 @@ pub mod set_occurrence_exception;
 pub mod setup_password;
 pub mod start_bank_connection;
 pub mod sync_bank_accounts;
+pub mod unlink_project_transaction;
 pub mod update_asset;
 pub mod update_institution;
 
@@ -68,9 +74,10 @@ pub use service::budget::{
     Cushion, EnvelopeState, EnvelopeStatus, MonthSummary, SavingsLimit, SavingsSuggestion,
 };
 pub use service::forecast::{Forecast, ForecastMonth, HORIZON_MONTHS, Scenarios, VariableSpending};
+pub use service::projects::{Assessment as ProjectAssessment, Feasibility};
 pub use service::recurrence::{CalendarLine, OccurrenceStatus, ScheduleLine, Suggestion};
 pub use service::savings::Estimate as SavingsEstimate;
-pub use transaction::TransactionSource;
+pub use transaction::{Transaction, TransactionSource};
 
 use asset::AssetProvider;
 use auth::{AuthProvider, PasswordHasher, Throttle};
@@ -79,6 +86,7 @@ use budget::BudgetProvider;
 use category::CategoryProvider;
 use institution::{InstitutionProvider, PdfReader};
 use loan::LoanProvider;
+use project::ProjectProvider;
 use recurrence::RecurrenceProvider;
 use savings::SavingsProvider;
 use transaction::TransactionProvider;
@@ -117,6 +125,12 @@ pub struct UseCases {
     pub delete_loan: delete_loan::DeleteLoan,
     pub save_savings: save_savings::SaveSavings,
     pub delete_savings: delete_savings::DeleteSavings,
+    pub save_project: save_project::SaveProject,
+    pub delete_project: delete_project::DeleteProject,
+    pub move_project: move_project::MoveProject,
+    pub link_project_transactions: link_project_transactions::LinkProjectTransactions,
+    pub unlink_project_transaction: unlink_project_transaction::UnlinkProjectTransaction,
+    pub read_projects: read_projects::ReadProjects,
     pub read_planned_payments: read_planned_payments::ReadPlannedPayments,
     pub add_planned_payment: add_planned_payment::AddPlannedPayment,
     pub delete_planned_payment: delete_planned_payment::DeletePlannedPayment,
@@ -161,6 +175,7 @@ impl UseCases {
         recurrence: Arc<dyn RecurrenceProvider>,
         loans: Arc<dyn LoanProvider>,
         savings: Arc<dyn SavingsProvider>,
+        projects: Arc<dyn ProjectProvider>,
         bank: Arc<dyn BankConnectionProvider>,
         institutions: Arc<dyn InstitutionProvider>,
         pdf_reader: Arc<dyn PdfReader>,
@@ -250,6 +265,7 @@ impl UseCases {
                 valuation_provider: valuations.clone(),
                 loan_provider: loans.clone(),
                 savings_provider: savings.clone(),
+                project_provider: projects.clone(),
                 transaction_provider: transactions.clone(),
                 category_provider: categories.clone(),
                 budget_provider: budget.clone(),
@@ -298,7 +314,7 @@ impl UseCases {
             },
             save_savings_plan: save_savings_plan::SaveSavingsPlan {
                 asset_provider: assets.clone(),
-                budget_provider: budget,
+                budget_provider: budget.clone(),
             },
             read_planned_payments: read_planned_payments::ReadPlannedPayments {
                 asset_provider: assets.clone(),
@@ -328,6 +344,37 @@ impl UseCases {
             delete_savings: delete_savings::DeleteSavings {
                 asset_provider: assets.clone(),
                 savings_provider: savings.clone(),
+            },
+            save_project: save_project::SaveProject {
+                project_provider: projects.clone(),
+            },
+            delete_project: delete_project::DeleteProject {
+                project_provider: projects.clone(),
+            },
+            move_project: move_project::MoveProject {
+                project_provider: projects.clone(),
+            },
+            link_project_transactions: link_project_transactions::LinkProjectTransactions {
+                project_provider: projects.clone(),
+                transaction_provider: transactions.clone(),
+            },
+            unlink_project_transaction: unlink_project_transaction::UnlinkProjectTransaction {
+                project_provider: projects.clone(),
+            },
+            read_projects: read_projects::ReadProjects {
+                project_provider: projects.clone(),
+                transaction_provider: transactions.clone(),
+                read_forecast: read_forecast::ReadForecast {
+                    asset_provider: assets.clone(),
+                    valuation_provider: valuations.clone(),
+                    loan_provider: loans.clone(),
+                    savings_provider: savings.clone(),
+                    project_provider: projects.clone(),
+                    transaction_provider: transactions.clone(),
+                    category_provider: categories.clone(),
+                    budget_provider: budget.clone(),
+                    recurrence_provider: recurrence.clone(),
+                },
             },
             add_planned_payment: add_planned_payment::AddPlannedPayment {
                 asset_provider: assets.clone(),

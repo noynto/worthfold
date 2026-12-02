@@ -20,6 +20,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_urlencoded = "0.7.1"
 savings = { package = "worthfold-savings", path = "../savings" }
 loan = { package = "worthfold-loan", path = "../loan" }
+project = { package = "worthfold-project", path = "../project" }
 recurrence = { package = "worthfold-recurrence", path = "../recurrence" }
 shared = { package = "worthfold-shared", path = "../shared" }
 tokio = { version = "1.54.1", features = ["macros", "net", "signal"] }

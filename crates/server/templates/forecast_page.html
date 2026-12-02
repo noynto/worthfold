@@ -2,7 +2,15 @@
 {% block title %}Prévisions · worthfold{% endblock %}
 {% block content %}
 
-<h1 class="px-2 text-headline-small">Prévisions</h1>
+<div class="flex flex-wrap items-center justify-between gap-3 px-2">
+  <h1 class="text-headline-small">Prévisions</h1>
+  {% if with_projects %}
+  <a href="/forecast" class="btn-tonal" aria-label="Revenir aux prévisions sans les projets">Sans les projets</a>
+  {% else %}
+  <a href="/forecast?projets=1" class="btn-tonal" aria-label="Ajouter les projets décidés aux prévisions">Avec les projets</a>
+  {% endif %}
+</div>
+{% if with_projects %}<p class="px-2 text-body-medium text-on-surface-variant">Les projets décidés sont ajoutés aux chiffres ci-dessous. Ils se gèrent sur la page <a href="/projects" class="text-primary hover:underline">Projets</a>.</p>{% endif %}
 
 <section class="rounded-xl-increased bg-surface-container-low p-6 md:p-10" aria-labelledby="start-title">
   <h2 id="start-title" class="text-label-large text-on-surface-variant">Sur tes comptes courants aujourd'hui</h2>

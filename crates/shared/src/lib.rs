@@ -77,6 +77,10 @@ id_type!(
     PlannedPaymentId
 );
 id_type!(
+    /// Identifiant d'un projet financier (UUID v7 : trié par date de création).
+    ProjectId
+);
+id_type!(
     /// Identifiant d'une enveloppe de budget (UUID v7 : trié par date de saisie, ce qui départage deux plafonds du même mois).
     EnvelopeId
 );

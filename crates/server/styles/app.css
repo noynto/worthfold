@@ -198,6 +198,10 @@
 @utility btn-outlined-error {
   @apply btn border border-error text-error;
 }
+/* Bouton texte M3 : une action secondaire, sans fond. */
+@utility btn-text {
+  @apply btn px-3 text-primary;
+}
 /* Bouton texte M3, destructif : pour une action secondaire répétée dans une liste (supprimer une ligne). */
 @utility btn-text-error {
   @apply btn px-3 text-error;

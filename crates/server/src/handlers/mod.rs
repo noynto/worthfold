@@ -6,7 +6,7 @@
 //! - sans JavaScript : redirection 303, avec le message en paramètre `?error=` en cas de refus.
 //!
 //! Un module par page (`dashboard`, `assets_page`, `asset_page`) avec ses fragments et ses formulaires,
-//! `valuations` pour les formulaires de valorisation, `transactions` pour les opérations d'un compte, `categories` pour la page Catégories, `budget` pour la page Budget, `payments` pour la page Paiements, `forecast` pour la page Prévisions, `bank` pour la page Banque et le retour de la banque, `views` pour ce que les pages partagent,
+//! `valuations` pour les formulaires de valorisation, `transactions` pour les opérations d'un compte, `categories` pour la page Catégories, `budget` pour la page Budget, `payments` pour la page Paiements, `projects` pour la page Projets, `forecast` pour la page Prévisions, `bank` pour la page Banque et le retour de la banque, `views` pour ce que les pages partagent,
 //! et `reply` pour les réponses (rendu, formulaires, pannes, page introuvable).
 
 mod asset_page;
@@ -20,6 +20,7 @@ mod forecast;
 mod institutions;
 mod loans;
 mod payments;
+mod projects;
 mod reply;
 mod savings;
 mod settings;
@@ -55,6 +56,10 @@ pub use loans::{get_loan_page, post_loan, post_loan_delete};
 pub use payments::{
     get_payment_new_page, get_payments_page, post_occurrence, post_payment, post_payment_delete,
     post_payment_step, post_suggestion,
+};
+pub use projects::{
+    get_project_new_page, get_projects_page, post_project, post_project_delete, post_project_link,
+    post_project_move, post_project_unlink, post_project_update,
 };
 pub use savings::{get_savings_page, post_savings, post_savings_delete};
 pub use settings::get_settings;

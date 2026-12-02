@@ -59,6 +59,7 @@ fn app() -> Router {
         Arc::new(InMemoryRecurrence::default()),
         Arc::new(testing::InMemoryLoans::default()),
         Arc::new(testing::InMemorySavings::default()),
+        Arc::new(testing::InMemoryProjects::default()),
         Arc::new(testing::InMemoryBank::default()),
         test_banks(),
         Arc::new(testing::StubPdfReader::default()),
@@ -1253,6 +1254,7 @@ fn bank_app() -> (Router, Arc<testing::FakeAggregator>) {
         Arc::new(InMemoryRecurrence::default()),
         Arc::new(testing::InMemoryLoans::default()),
         Arc::new(testing::InMemorySavings::default()),
+        Arc::new(testing::InMemoryProjects::default()),
         Arc::new(testing::InMemoryBank::default()),
         test_banks(),
         Arc::new(testing::StubPdfReader::default()),
@@ -1432,6 +1434,7 @@ fn anonymous_app(configured: bool) -> (Router, Arc<testing::InMemoryAuth>) {
         Arc::new(InMemoryRecurrence::default()),
         Arc::new(testing::InMemoryLoans::default()),
         Arc::new(testing::InMemorySavings::default()),
+        Arc::new(testing::InMemoryProjects::default()),
         Arc::new(testing::InMemoryBank::default()),
         test_banks(),
         Arc::new(testing::StubPdfReader::default()),
@@ -1691,6 +1694,7 @@ async fn changer_le_mot_de_passe_ferme_les_autres_sessions() {
         Arc::new(InMemoryRecurrence::default()),
         Arc::new(testing::InMemoryLoans::default()),
         Arc::new(testing::InMemorySavings::default()),
+        Arc::new(testing::InMemoryProjects::default()),
         Arc::new(testing::InMemoryBank::default()),
         test_banks(),
         Arc::new(testing::StubPdfReader::default()),
@@ -1743,6 +1747,7 @@ fn exposed_app(url: &str) -> Router {
             Arc::new(InMemoryRecurrence::default()),
             Arc::new(testing::InMemoryLoans::default()),
             Arc::new(testing::InMemorySavings::default()),
+            Arc::new(testing::InMemoryProjects::default()),
             Arc::new(testing::InMemoryBank::default()),
             test_banks(),
             Arc::new(testing::StubPdfReader::default()),
@@ -1841,6 +1846,7 @@ async fn un_client_qui_s_acharne_est_freine_sans_bloquer_le_proprietaire() {
             Arc::new(InMemoryRecurrence::default()),
             Arc::new(testing::InMemoryLoans::default()),
             Arc::new(testing::InMemorySavings::default()),
+            Arc::new(testing::InMemoryProjects::default()),
             Arc::new(testing::InMemoryBank::default()),
             test_banks(),
             Arc::new(testing::StubPdfReader::default()),
@@ -2451,4 +2457,232 @@ async fn les_conditions_d_un_actif_qui_n_est_pas_un_livret_sont_refusees() {
         .await
         .unwrap();
     assert!(header_of(&refused, "location").contains("?error="));
+}
+
+fn project_form(label: &str, kind: &str, amount: &str, status: &str) -> String {
+    format!(
+        "label={label}&kind={kind}&amount={amount}&due_on=2099-01-01&status={status}&certainty=certain"
+    )
+}
+
+#[tokio::test]
+async fn la_page_projets_est_vide_puis_liste_les_projets_par_priorite() {
+    let app = app();
+    let empty = body(app.clone().oneshot(get("/projects")).await.unwrap()).await;
+    assert!(empty.contains("Aucun projet pour l'instant"), "{empty}");
+    assert!(empty.contains("href=\"/projects/new\""), "{empty}");
+    let new_page = body(app.clone().oneshot(get("/projects/new")).await.unwrap()).await;
+    assert!(new_page.contains("Ajouter le projet"), "{new_page}");
+
+    for form in [
+        project_form("Voyage", "expense", "2000", "planned"),
+        project_form("Prime", "gain", "1500", "idea"),
+    ] {
+        let response = app
+            .clone()
+            .oneshot(post("/projects", &form, false))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::SEE_OTHER);
+        assert_eq!(header_of(&response, "location"), "/projects");
+    }
+    let page = body(app.clone().oneshot(get("/projects")).await.unwrap()).await;
+    assert!(
+        page.find("Voyage").unwrap() < page.find("Prime").unwrap(),
+        "{page}"
+    );
+    // Une dépense lointaine n'est pas jugée ; un gain ne se juge pas.
+    assert!(page.contains("Trop loin pour être jugé"), "{page}");
+    assert!(
+        page.contains("−2\u{a0}000,00") || page.contains("-2"),
+        "{page}"
+    );
+}
+
+#[tokio::test]
+async fn un_projet_se_monte_se_modifie_et_se_supprime() {
+    let app = app();
+    for form in [
+        project_form("Voyage", "expense", "2000", "planned"),
+        project_form("Prime", "gain", "1500", "planned"),
+    ] {
+        app.clone()
+            .oneshot(post("/projects", &form, false))
+            .await
+            .unwrap();
+    }
+    let page = body(app.clone().oneshot(get("/projects")).await.unwrap()).await;
+    // L'identifiant de « Prime », le dernier de la liste : la cible de son bouton « Monter ».
+    let up = page
+        .split("action=\"/projects/")
+        .filter_map(|chunk| chunk.split_once("/move\""))
+        .map(|(id, _)| id.to_owned())
+        .last()
+        .expect("un bouton Monter");
+    let response = app
+        .clone()
+        .oneshot(post(&format!("/projects/{up}/move"), "direction=up", false))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    let page = body(app.clone().oneshot(get("/projects")).await.unwrap()).await;
+    assert!(
+        page.find("Prime").unwrap() < page.find("Voyage").unwrap(),
+        "{page}"
+    );
+
+    let response = app
+        .clone()
+        .oneshot(post(
+            &format!("/projects/{up}"),
+            &project_form("Grosse+prime", "gain", "1800", "planned"),
+            false,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    let page = body(app.clone().oneshot(get("/projects")).await.unwrap()).await;
+    assert!(page.contains("Grosse prime"), "{page}");
+
+    let response = app
+        .clone()
+        .oneshot(post(&format!("/projects/{up}/delete"), "", false))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    let page = body(app.oneshot(get("/projects")).await.unwrap()).await;
+    assert!(!page.contains("Grosse prime"), "{page}");
+}
+
+#[tokio::test]
+async fn des_operations_rattachees_a_un_projet_remplissent_sa_jauge() {
+    let app = app();
+    let account = add_asset(&app, "bank_account").await;
+    app.clone()
+        .oneshot(import(
+            &format!("/assets/{account}/transactions/import"),
+            STATEMENT,
+            "1 300,00",
+        ))
+        .await
+        .unwrap();
+    app.clone()
+        .oneshot(post(
+            "/projects",
+            &project_form("Loyers", "expense", "1000", "planned"),
+            false,
+        ))
+        .await
+        .unwrap();
+    let page = body(app.clone().oneshot(get("/projects")).await.unwrap()).await;
+    assert!(page.contains("dépensés sur"), "{page}");
+    assert!(page.contains("(0 %)"), "{page}");
+    // Seule l'opération de sortie est proposée pour une dépense.
+    assert!(page.contains("PRLV LOYER"), "{page}");
+    let candidate = |page: &str, label: &str| {
+        page.split("name=\"transaction_id\" value=\"")
+            .skip(1)
+            .find(|chunk| {
+                chunk
+                    .split_once("</li>")
+                    .is_some_and(|(row, _)| row.contains(label))
+            })
+            .and_then(|chunk| chunk.split('"').next())
+            .map(str::to_owned)
+    };
+    let rent = candidate(&page, "PRLV LOYER").expect("l'opération de loyer est proposée");
+    assert!(candidate(&page, "VIR SALAIRE").is_none(), "{page}");
+    let project = page
+        .split("action=\"/projects/")
+        .filter_map(|chunk| chunk.split_once("/transactions\""))
+        .map(|(id, _)| id.to_owned())
+        .next()
+        .expect("le formulaire de rattachement");
+
+    let response = app
+        .clone()
+        .oneshot(post(
+            &format!("/projects/{project}/transactions"),
+            &format!("transaction_id={rent}"),
+            false,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    let page = body(app.clone().oneshot(get("/projects")).await.unwrap()).await;
+    assert!(page.contains("700,00"), "{page}");
+    assert!(page.contains("(70 %)"), "{page}");
+    assert!(page.contains("Reste"), "{page}");
+    assert!(page.contains("Opérations rattachées (1)"), "{page}");
+    // Une opération rattachée n'est plus proposée.
+    assert!(candidate(&page, "PRLV LOYER").is_none(), "{page}");
+
+    // Une entrée d'argent ne se rattache pas à une dépense : refus avec htmx.
+    let response = app
+        .clone()
+        .oneshot(post(
+            &format!("/projects/{project}/transactions"),
+            "transaction_id=inconnue",
+            true,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+
+    let response = app
+        .clone()
+        .oneshot(post(
+            &format!("/projects/transactions/{rent}/unlink"),
+            "",
+            false,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    let page = body(app.oneshot(get("/projects")).await.unwrap()).await;
+    assert!(page.contains("Opérations rattachées (0)"), "{page}");
+    assert!(candidate(&page, "PRLV LOYER").is_some(), "{page}");
+}
+
+#[tokio::test]
+async fn un_projet_invalide_est_refuse_avec_un_message() {
+    for form in [
+        project_form("Voyage", "expense", "beaucoup", "planned"),
+        project_form("", "expense", "100", "planned"),
+        project_form("Voyage", "expense", "0", "planned"),
+        project_form("Voyage", "expense", "100", "inconnu"),
+    ] {
+        let response = app().oneshot(post("/projects", &form, true)).await.unwrap();
+        assert_eq!(
+            response.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{form}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn les_previsions_proposent_les_projets_et_les_reglages_y_menent() {
+    let app = app();
+    app.clone()
+        .oneshot(post(
+            "/projects",
+            &project_form("Voyage", "expense", "2000", "planned"),
+            false,
+        ))
+        .await
+        .unwrap();
+    let without = body(app.clone().oneshot(get("/forecast")).await.unwrap()).await;
+    assert!(without.contains("Avec les projets"), "{without}");
+    let with = body(
+        app.clone()
+            .oneshot(get("/forecast?projets=1"))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert!(with.contains("Sans les projets"), "{with}");
+    assert!(with.contains("1 projet décidé ajouté"), "{with}");
+    let settings = body(app.oneshot(get("/settings")).await.unwrap()).await;
+    assert!(settings.contains("href=\"/projects\""), "{settings}");
 }

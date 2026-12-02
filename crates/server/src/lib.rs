@@ -106,6 +106,22 @@ pub fn router_exposed(use_cases: Arc<UseCases>, exposure: Exposure) -> Router {
             "/payments/{id}/occurrences/{date}",
             post(handlers::post_occurrence),
         )
+        .route("/projects/new", get(handlers::get_project_new_page))
+        .route(
+            "/projects",
+            get(handlers::get_projects_page).post(handlers::post_project),
+        )
+        .route("/projects/{id}", post(handlers::post_project_update))
+        .route("/projects/{id}/move", post(handlers::post_project_move))
+        .route(
+            "/projects/{id}/transactions",
+            post(handlers::post_project_link),
+        )
+        .route(
+            "/projects/transactions/{id}/unlink",
+            post(handlers::post_project_unlink),
+        )
+        .route("/projects/{id}/delete", post(handlers::post_project_delete))
         .route("/banks/new", get(handlers::get_bank_new_page))
         .route(
             "/banks",

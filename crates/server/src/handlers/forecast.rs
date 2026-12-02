@@ -3,10 +3,11 @@
 
 use application::{Forecast, ForecastMonth, HORIZON_MONTHS, read_forecast};
 use askama::Template;
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::response::Response;
 use chrono::Datelike;
 use rust_decimal::Decimal;
+use serde::Deserialize;
 use shared::{Currency, Money};
 
 use super::AppState;
@@ -48,16 +49,29 @@ struct ForecastPage {
     warnings: Vec<String>,
     /// Ce sur quoi le calcul s'appuie, en phrases.
     basis: Vec<String>,
+    /// Les projets décidés sont-ils ajoutés au prévisionnel ?
+    with_projects: bool,
     /// La courbe de la projection, en SVG produit par `chart.rs` (seul `|safe` avec le graphique du tableau de bord).
     chart_svg: String,
 }
 
-pub async fn get_forecast_page(State(app): AppState) -> Response {
+#[derive(Deserialize)]
+pub struct ForecastParams {
+    /// `?projets=1` : ajouter au prévisionnel les projets décidés.
+    projets: Option<String>,
+}
+
+pub async fn get_forecast_page(
+    State(app): AppState,
+    Query(params): Query<ForecastParams>,
+) -> Response {
+    let with_projects = params.projets.as_deref() == Some("1");
     let output = match app
         .read_forecast
         .handle(read_forecast::Query {
             today: today(),
             currency: CURRENCY,
+            with_projects,
         })
         .await
     {
@@ -133,7 +147,8 @@ pub async fn get_forecast_page(State(app): AppState) -> Response {
         horizons,
         months,
         warnings: warnings(forecast, output.cushion, &money),
-        basis: basis(&output),
+        basis: basis(&output, with_projects),
+        with_projects,
         chart_svg: chart_svg(forecast, today()),
     };
     render(page)
@@ -174,7 +189,7 @@ fn warnings(
     warnings
 }
 
-fn basis(output: &read_forecast::Output) -> Vec<String> {
+fn basis(output: &read_forecast::Output, with_projects: bool) -> Vec<String> {
     let mut basis = Vec::new();
     basis.push(match output.accounts {
         0 => "Aucun compte courant : ajoute un compte bancaire pour partir d'un solde.".to_owned(),
@@ -214,6 +229,17 @@ fn basis(output: &read_forecast::Output) -> Vec<String> {
         ),
         None => "Les autres dépenses ne sont pas prévues : il faut au moins un mois complet de relevés importés.".to_owned(),
     });
+    if with_projects {
+        basis.push(match output.projects {
+            0 => "Aucun projet décidé : rien n'est ajouté. Les idées ne sont jamais comptées.".to_owned(),
+            n => format!(
+                "{} {} ajouté{} à la date d'échéance : le prudent compte toute dépense et les gains certains, l'attendu les gains probables aussi, le favorable tous les gains mais pas les dépenses incertaines.",
+                n,
+                if n == 1 { "projet décidé" } else { "projets décidés" },
+                if n == 1 { "" } else { "s" },
+            ),
+        });
+    }
     basis.push(
         "Prudent : chaque échéance au pire de sa marge et le mois de dépenses le plus cher. Favorable : l'inverse. Les versements vers le livret ne sont pas prévus, et le patrimoine net suppose que les autres actifs ne bougent pas.".to_owned(),
     );
