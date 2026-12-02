@@ -168,6 +168,11 @@ impl TransactionProvider for InMemoryTransactions {
         Ok(())
     }
 
+    async fn delete(&self, id: &TransactionId) -> anyhow::Result<()> {
+        self.0.lock().unwrap().retain(|t| &t.id != id);
+        Ok(())
+    }
+
     async fn delete_of_asset(&self, asset_id: &AssetId) -> anyhow::Result<()> {
         self.0.lock().unwrap().retain(|t| &t.asset_id != asset_id);
         self.1.lock().unwrap().retain(|t| &t.asset_id != asset_id);

@@ -4,7 +4,8 @@
 //! sans JavaScript, et répond par une redirection avec une confirmation (ou le refus, en haut de la page).
 
 use application::{
-    TransactionSource, UseCaseError, categorize_transaction, import_transactions, read_transactions,
+    TransactionSource, UseCaseError, categorize_transaction, delete_transaction,
+    import_transactions, read_transactions,
 };
 use askama::Template;
 use axum::Form;
@@ -178,6 +179,25 @@ pub async fn post_transaction_category(
                 None => "Catégorie retirée.".to_owned(),
             },
         ),
+        Err(e) => reply.error(e),
+    }
+}
+
+// ── POST /assets/{id}/transactions/{transaction_id}/delete ───────────────────
+
+pub async fn post_transaction_delete(
+    State(app): AppState,
+    Path((id, transaction_id)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    let page = format!("/assets/{id}/transactions");
+    let reply = Reply::new(&headers, &page);
+    let command = delete_transaction::Command {
+        asset_id: id.into(),
+        transaction_id: transaction_id.into(),
+    };
+    match app.delete_transaction.handle(command).await {
+        Ok(output) => reply.redirect(&page, &format!("Opération « {} » supprimée.", output.label)),
         Err(e) => reply.error(e),
     }
 }

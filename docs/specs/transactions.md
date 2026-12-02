@@ -13,7 +13,7 @@ Une transaction est un mouvement d'un **compte bancaire** : un débit ou un cré
 | Source | D'où elle vient : `csv` (d'autres viendront : saisie manuelle, banque connectée) |
 | Catégorie | Facultative : voir [Catégories et règles](categories.md) |
 
-- Une transaction importée **ne se modifie pas** (règle 5 : l'historique ne s'écrase jamais), à une exception : sa **catégorie**. Elle disparaît seulement avec son compte.
+- Une transaction importée **ne se modifie pas** (règle 5 : l'historique ne s'écrase jamais), à une exception : sa **catégorie**. Elle disparaît avec son compte, ou quand on la [supprime](#supprimer-une-opération).
 - Seul un compte bancaire a des transactions : les autres types d'actifs refusent l'import.
 - Supprimer un compte supprime ses transactions, avec son historique de valorisations.
 
@@ -35,7 +35,13 @@ Réimporter un relevé qui en recouvre un autre ne duplique rien (`service::new_
 
 **Une même opération vue par deux sources.** Le relevé et la banque connectée ne libellent pas un mouvement de la même façon : la banque l'abrège (`PAIEMENT PAR CARTE X2947 ANTHROPIC* CLAUDE SU 24/11`), le relevé y ajoute la contrepartie (`… 24/11 - Anthropic`). Après la comparaison exacte, une opération qui reste est donc rapprochée d'une opération **de l'autre source** de même date et de même montant, quand au moins 80 % des mots du plus court libellé se retrouvent dans l'autre, car la banque et le relevé n'écrivent pas toujours le même identifiant de mandat (accents, casse et ponctuation ignorés : `PRELEVEMENT ORANGE SA Votre abonnement` et `Prélèvement ORANGE SA - Orange - Votre abonnement…`). Chaque opération connue ne sert qu'une fois, et deux opérations d'une même source ne se rapprochent jamais ainsi : deux prélèvements distincts du même jour restent deux opérations. La première arrivée est conservée, la seconde n'est pas enregistrée.
 
-Limites : un libellé qui **change** sans que 80 % des mots du plus court se retrouvent dans l'autre (une opération en attente devenue définitive, par exemple) n'est pas reconnu et s'importe une seconde fois ; les doublons déjà enregistrés avant ce rapprochement ne sont pas fusionnés (une transaction ne se supprime pas).
+Limites : un libellé qui **change** sans que 80 % des mots du plus court se retrouvent dans l'autre (une opération en attente devenue définitive, par exemple) n'est pas reconnu et s'importe une seconde fois ; les doublons déjà enregistrés avant ce rapprochement ne sont pas fusionnés : on les [supprime à la main](#supprimer-une-opération).
+
+### Supprimer une opération
+
+Chaque ligne de la liste a un bouton « Supprimer » (avec confirmation) : il retire une opération du compte, typiquement un doublon que le rapprochement n'a pas reconnu (un relevé PDF dont le libellé est plus court que celui du CSV, par exemple). Elle sort du budget, des prévisions et du projet auquel elle était rattachée. Le solde du compte ne change pas : c'est une valorisation saisie, indépendante des opérations.
+
+Une opération supprimée n'est plus connue du compte : réimporter un relevé qui la contient, ou relire la banque sur ses 90 derniers jours, **la recrée** si aucune autre opération ne lui correspond. Pour un doublon, supprimer celle des deux dont le libellé est le moins utile : l'autre continue d'écarter la nouvelle.
 
 ### Catégorie à l'import
 

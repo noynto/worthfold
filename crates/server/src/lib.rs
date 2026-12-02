@@ -94,6 +94,10 @@ pub fn router_exposed(use_cases: Arc<UseCases>, exposure: Exposure) -> Router {
             "/assets/{id}/transactions/{transaction_id}/category",
             post(handlers::post_transaction_category),
         )
+        .route(
+            "/assets/{id}/transactions/{transaction_id}/delete",
+            post(handlers::post_transaction_delete),
+        )
         .route("/payments/new", get(handlers::get_payment_new_page))
         .route(
             "/payments",

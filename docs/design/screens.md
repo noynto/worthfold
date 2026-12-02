@@ -92,7 +92,7 @@ Page du menu Réglages. De haut en bas :
 
 Pages d'ajout (une par ressource, [UX](ux.md)) : **Nouvelle catégorie** (`/categories/new`, `category_new_page.html`) : le nom, le sens, « Ajouter la catégorie » et « Annuler ». **Nouvelle règle** (`/categories/rules/new`, `rule_new_page.html`) : le motif, la catégorie, « Ajouter la règle » et « Annuler » ; sans catégorie, la page renvoie vers la création d'une catégorie. Chacune a un lien « ← Catégories » ; un refus la rouvre avec le message, un succès revient à la liste.
 
-Sur la page des opérations d'un compte, chaque ligne porte désormais, sous la date, le libellé et le montant, une liste de catégories (présélectionnée) et un bouton tonal « Classer ». Sans catégorie créée, la page renvoie vers la page Catégories.
+Sur la page des opérations d'un compte, chaque ligne porte désormais, sous la date, le libellé et le montant, une liste de catégories (présélectionnée) et un bouton tonal « Classer ». Sans catégorie créée, la page renvoie vers la page Catégories. Un bouton texte d'erreur « Supprimer » (avec confirmation) retire l'opération, par exemple un doublon.
 
 ## Budget (`budget_page.html`)
 

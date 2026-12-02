@@ -26,6 +26,7 @@ Les pages sont rendues côté serveur avec askama ; **htmx** fait les mises à j
 | `POST` | `/assets/{id}/savings` | `SaveSavings` | Enregistrer les conditions d'un livret, sans htmx ; un succès revient à la page du livret |
 | `POST` | `/assets/{id}/savings/delete` | `DeleteSavings` | Retirer les conditions d'un livret (confirmation htmx) |
 | `GET` | `/assets/{id}/transactions` | `ReadTransactions` | Opérations d'un compte bancaire (les 200 plus récentes) et formulaire d'import (page « Compte introuvable », 404, si l'actif n'existe pas) |
+| `POST` | `/assets/{id}/transactions/{transaction_id}/delete` | `DeleteTransaction` | Supprimer une opération du compte (un doublon) ; confirmation avant l'envoi avec htmx |
 | `POST` | `/assets/{id}/transactions/{transaction_id}/category` | `CategorizeTransaction` | Classer une opération (liste vide : retirer la catégorie) ; redirige vers la ligne (`#t-{id}`), sans htmx |
 | `GET` | `/login` | — | Page de connexion (sans navigation) ; redirige vers `/setup` tant qu'aucun mot de passe n'existe |
 | `POST` | `/login` | `Login` | Ouvrir une session (cookie `worthfold_session`), puis le tableau de bord ; un refus revient sur `/login?error=` |

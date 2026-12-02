@@ -109,6 +109,8 @@ pub trait TransactionProvider: Send + Sync {
     ) -> anyhow::Result<()>;
     /// Retire une catégorie de toutes les transactions qui la portent (avant de la supprimer).
     async fn clear_category(&self, category_id: &CategoryId) -> anyhow::Result<()>;
+    /// Retire une transaction (et, avec elle, son rattachement à un projet).
+    async fn delete(&self, id: &TransactionId) -> anyhow::Result<()>;
     /// Retire les transactions du compte, et ses opérations en attente.
     async fn delete_of_asset(&self, asset_id: &AssetId) -> anyhow::Result<()>;
     /// Remplace toutes les opérations en attente d'un compte par celles que la banque annonce maintenant

@@ -77,6 +77,12 @@
         </select>
         <button class="btn-tonal">Classer</button>
       </form>
+      <form class="pl-28" method="post" action="/assets/{{ id }}/transactions/{{ row.id }}/delete"
+            hx-post="/assets/{{ id }}/transactions/{{ row.id }}/delete" hx-target="#error-delete-{{ row.id }}" hx-swap="innerHTML" hx-disabled-elt="find button"
+            hx-confirm="Supprimer l'opération du {{ row.date }} : {{ row.label }} ({{ row.amount }}) ? Le solde du compte ne change pas.">
+        <button class="btn-text-error" aria-label="Supprimer l'opération du {{ row.date }} : {{ row.label }}">Supprimer</button>
+        <p id="error-delete-{{ row.id }}" role="alert" class="mt-2 rounded-lg bg-error-container px-4 py-3 text-body-medium text-on-error-container empty:hidden"></p>
+      </form>
     </li>
     {% endfor %}
   </ol>

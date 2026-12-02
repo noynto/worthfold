@@ -24,6 +24,7 @@ pub mod delete_loan;
 pub mod delete_planned_payment;
 pub mod delete_project;
 pub mod delete_savings;
+pub mod delete_transaction;
 pub mod delete_valuation;
 pub mod import_transactions;
 mod institution_format;
@@ -118,6 +119,7 @@ pub struct UseCases {
     pub delete_category_rule: delete_category_rule::DeleteCategoryRule,
     pub apply_category_rules: apply_category_rules::ApplyCategoryRules,
     pub categorize_transaction: categorize_transaction::CategorizeTransaction,
+    pub delete_transaction: delete_transaction::DeleteTransaction,
     pub read_budget: read_budget::ReadBudget,
     pub set_envelope: set_envelope::SetEnvelope,
     pub save_savings_plan: save_savings_plan::SaveSavingsPlan,
@@ -298,6 +300,9 @@ impl UseCases {
             },
             categorize_transaction: categorize_transaction::CategorizeTransaction {
                 category_provider: categories.clone(),
+                transaction_provider: transactions.clone(),
+            },
+            delete_transaction: delete_transaction::DeleteTransaction {
                 transaction_provider: transactions.clone(),
             },
             read_budget: read_budget::ReadBudget {

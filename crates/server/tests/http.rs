@@ -637,6 +637,63 @@ async fn classer_a_la_main_une_operation_puis_supprimer_la_categorie_la_declasse
 }
 
 #[tokio::test]
+async fn supprimer_une_operation_la_retire_de_la_liste_et_refuse_une_operation_inconnue() {
+    let app = app();
+    let id = add_asset(&app, "bank_account").await;
+    app.clone()
+        .oneshot(import(
+            &format!("/assets/{id}/transactions/import"),
+            STATEMENT,
+            "",
+        ))
+        .await
+        .unwrap();
+    let page = body(
+        app.clone()
+            .oneshot(get(&format!("/assets/{id}/transactions")))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert!(page.contains("2 opérations"), "{page}");
+    let transaction = id_after(&page, "id=\"t-");
+
+    let response = app
+        .clone()
+        .oneshot(post(
+            &format!("/assets/{id}/transactions/{transaction}/delete"),
+            "",
+            false,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert_eq!(
+        header_of(&response, "location"),
+        format!("/assets/{id}/transactions")
+    );
+    let page = body(
+        app.clone()
+            .oneshot(get(&format!("/assets/{id}/transactions")))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert!(page.contains("1 opération"), "{page}");
+
+    // La même demande rejouée : l'opération n'existe plus, refus.
+    let response = app
+        .oneshot(post(
+            &format!("/assets/{id}/transactions/{transaction}/delete"),
+            "",
+            false,
+        ))
+        .await
+        .unwrap();
+    assert!(header_of(&response, "location").contains("error="));
+}
+
+#[tokio::test]
 async fn classer_une_operation_inconnue_ou_dans_une_categorie_inconnue_est_refuse() {
     let app = app();
     let id = add_asset(&app, "bank_account").await;

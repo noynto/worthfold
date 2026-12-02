@@ -64,7 +64,8 @@ pub use projects::{
 pub use savings::{get_savings_page, post_savings, post_savings_delete};
 pub use settings::get_settings;
 pub use transactions::{
-    get_transactions_page, post_transaction_category, post_transactions_import,
+    get_transactions_page, post_transaction_category, post_transaction_delete,
+    post_transactions_import,
 };
 pub use valuations::{post_valuation, post_valuation_delete};
 pub(crate) use views::now;

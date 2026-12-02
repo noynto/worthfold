@@ -195,6 +195,15 @@ impl TransactionProvider for PersistedTransactions {
         Ok(())
     }
 
+    async fn delete(&self, id: &TransactionId) -> anyhow::Result<()> {
+        sqlx::query("DELETE FROM transactions WHERE id = $1")
+            .bind(id.as_str())
+            .execute(&self.pool)
+            .await
+            .with_context(|| format!("Impossible de supprimer la transaction {id}."))?;
+        Ok(())
+    }
+
     async fn delete_of_asset(&self, asset_id: &AssetId) -> anyhow::Result<()> {
         sqlx::query("DELETE FROM pending_transactions WHERE asset_id = $1")
             .bind(asset_id.as_str())
