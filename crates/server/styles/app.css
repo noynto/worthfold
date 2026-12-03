@@ -46,6 +46,7 @@
   --color-outline-variant: #a9b4b2;
   --color-inverse-surface: #0a0f0e;
   --color-inverse-on-surface: #999e9c;
+  --color-inverse-primary: #9cd1c9;
   --color-scrim: #000000;
 
   /* Forme : échelle M3 Expressive (ShapeTokens, androidx). `rounded-full` reste celui de Tailwind. */
@@ -130,6 +131,7 @@
       --color-outline-variant: #3f4a48;
       --color-inverse-surface: #f6faf8;
       --color-inverse-on-surface: #515655;
+      --color-inverse-primary: #1d6a63;
     }
   }
 
@@ -294,21 +296,21 @@
   }
 }
 
-/* Snackbar M3 : surface inverse, coins xs. Entre avec le ressort spatial, reste 4 s, s'efface seule. */
+/* Snackbar M3 : surface inverse, coins xs, une action « Fermer » en bouton texte. Entre avec le ressort spatial et
+ * reste jusqu'à ce qu'on la ferme : sur le web, un message qui disparaît seul est inaccessible (M3, snackbar). C'est
+ * un `<dialog open>` non modal : on remet à zéro les styles du navigateur. */
 @utility snackbar {
-  @apply max-w-xl rounded-xs bg-inverse-surface px-4 py-3 text-body-medium text-inverse-on-surface shadow-lg;
-  animation: snackbar 5s linear both;
+  @apply pointer-events-auto m-0 flex w-full max-w-xl items-center justify-between gap-4 rounded-xs border-0 bg-inverse-surface py-2 pl-4 pr-2 text-body-medium text-inverse-on-surface shadow-lg;
+  position: static;
+  animation: snackbar 360ms var(--ease-spatial-fast) both;
+}
+/* Bouton de la snackbar : texte `inverse-primary`, jamais plein (M3) ; la couche d'état est celle du bouton texte. */
+@utility btn-text-snackbar {
+  @apply btn px-3 text-inverse-primary;
 }
 @keyframes snackbar {
-  0% { opacity: 0; transform: translateY(16px); animation-timing-function: var(--ease-spatial-fast); }
-  8% { opacity: 1; transform: translateY(0); }
-  90% { opacity: 1; animation-timing-function: var(--ease-effects); }
-  100% { opacity: 0; visibility: hidden; }
-}
-/* Réduction des mouvements : la règle générale ramènerait l'animation à sa fin (message invisible).
-   La snackbar apparaît et disparaît d'un coup, sans mouvement. */
-@media (prefers-reduced-motion: reduce) {
-  .snackbar { animation: snackbar-static 5s step-end both !important; }
+  0% { opacity: 0; transform: translateY(16px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 @keyframes snackbar-static {
   100% { visibility: hidden; }

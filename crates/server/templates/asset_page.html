@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ detail.name }} · worthfold{% endblock %}
-{% block snackbar %}{% if let Some(flash) = flash %}<p class="snackbar">{{ flash }}</p>{% endif %}{% endblock %}
+{% block snackbar %}{% if let Some(message) = flash %}{% include "partials/snackbar_item.html" %}{% endif %}{% endblock %}
 {% block content %}
 
 <a href="/assets" class="self-start px-2 text-label-large text-primary hover:underline">← Tous les actifs</a>

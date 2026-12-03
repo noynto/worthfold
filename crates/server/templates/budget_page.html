@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Budget · {{ month_label }} · worthfold{% endblock %}
-{% block snackbar %}{% if let Some(flash) = flash %}<p class="snackbar">{{ flash }}</p>{% endif %}{% endblock %}
+{% block snackbar %}{% if let Some(message) = flash %}{% include "partials/snackbar_item.html" %}{% endif %}{% endblock %}
 {% block content %}
 
 {# Le mois : précédent et suivant en liens, pour naviguer sans JavaScript. #}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Banque · worthfold{% endblock %}
-{% block snackbar %}{% if let Some(flash) = flash %}<p class="snackbar">{{ flash }}</p>{% endif %}{% endblock %}
+{% block snackbar %}{% if let Some(message) = flash %}{% include "partials/snackbar_item.html" %}{% endif %}{% endblock %}
 {% block content %}
 
 <h1 class="px-2 text-headline-small">Banque</h1>

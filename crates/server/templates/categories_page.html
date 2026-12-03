@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Catégories · worthfold{% endblock %}
-{% block snackbar %}{% if let Some(flash) = flash %}<p class="snackbar">{{ flash }}</p>{% endif %}{% endblock %}
+{% block snackbar %}{% if let Some(message) = flash %}{% include "partials/snackbar_item.html" %}{% endif %}{% endblock %}
 {% block content %}
 
 <div class="flex flex-wrap items-center justify-between gap-3 px-2">

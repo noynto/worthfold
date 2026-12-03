@@ -1,0 +1,4 @@
+{# Le message d'une snackbar (`message`). Il reste jusqu'à ce qu'on le ferme : sur le web, M3 juge inaccessible un
+   message qui disparaît seul sans autre trace. `<dialog open>` non modal, que `<form method="dialog">` ferme
+   sans JavaScript. #}
+<dialog open class="snackbar"><span>{{ message }}</span><form method="dialog"><button class="btn-text-snackbar">Fermer</button></form></dialog>
