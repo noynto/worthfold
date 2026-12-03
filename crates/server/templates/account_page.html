@@ -13,13 +13,14 @@
   <h2 id="password-title" class="px-2 pb-1 text-title-medium">Changer le mot de passe</h2>
   <p class="px-2 pb-4 text-body-medium text-on-surface-variant">Les autres sessions ouvertes (un autre navigateur, un appareil oublié) sont fermées.</p>
   <form class="grid gap-3 md:grid-cols-2" method="post" action="/account/password">
+    <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
     <label class="field-label md:col-span-2">Mot de passe actuel
       <input class="field" name="current" type="password" required autocomplete="current-password">
     </label>
-    <label class="field-label">Nouveau mot de passe
+    <label class="field-label"><span>Nouveau mot de passe<span aria-hidden="true"> *</span></span>
       <input class="field" name="password" type="password" required minlength="{{ min_length }}" autocomplete="new-password">
     </label>
-    <label class="field-label">Encore une fois
+    <label class="field-label"><span>Encore une fois<span aria-hidden="true"> *</span></span>
       <input class="field" name="confirmation" type="password" required minlength="{{ min_length }}" autocomplete="new-password">
     </label>
     <button class="btn-filled md:self-start">Changer</button>

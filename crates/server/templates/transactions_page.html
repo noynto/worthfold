@@ -22,7 +22,8 @@
   {% endif %}
   <form class="grid items-end gap-3 md:grid-cols-[1fr_1fr_auto]" method="post" action="/assets/{{ id }}/transactions/import" enctype="multipart/form-data"
         hx-post="/assets/{{ id }}/transactions/import" hx-encoding="multipart/form-data" hx-target="#error-import" hx-swap="innerHTML" hx-disabled-elt="find button">
-    <label class="field-label">Relevé (CSV ou PDF)
+    <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
+    <label class="field-label"><span>Relevé (CSV ou PDF)<span aria-hidden="true"> *</span></span>
       <input class="field" name="statement" type="file" accept=".csv,text/csv,.pdf,application/pdf" required>
     </label>
     <label class="field-label">Solde après la dernière opération (facultatif)

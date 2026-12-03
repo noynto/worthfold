@@ -113,6 +113,7 @@
       <details class="mt-1 pl-10">
         <summary class="state-layer inline-flex min-h-12 cursor-pointer list-none items-center rounded-md px-2 text-label-large text-primary [&::-webkit-details-marker]:hidden">Modifier</summary>
         <form class="grid items-end gap-3 pb-2 md:grid-cols-2" method="post" action="/projects/{{ row.id }}">
+          <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
           <label class="field-label md:col-span-2">Nom
             <input class="field" name="label" value="{{ row.label }}" required>
           </label>
@@ -122,10 +123,10 @@
               <option value="gain"{% if row.is_gain %} selected{% endif %}>Gain</option>
             </select>
           </label>
-          <label class="field-label">Montant (€)
+          <label class="field-label"><span>Montant (€)<span aria-hidden="true"> *</span></span>
             <input class="field" name="amount" inputmode="decimal" value="{{ row.form_amount }}" required>
           </label>
-          <label class="field-label">Échéance
+          <label class="field-label"><span>Échéance<span aria-hidden="true"> *</span></span>
             <input class="field" name="due_on" type="date" value="{{ row.form_due }}" required>
           </label>
           <label class="field-label">Statut

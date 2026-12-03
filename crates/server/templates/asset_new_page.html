@@ -17,7 +17,8 @@
   <h2 id="new-title" class="sr-only">Les informations de l'actif</h2>
   <form class="grid items-end gap-3 {% if currencies.len() > 1 %}md:grid-cols-[2fr_1.5fr_1fr]{% else %}md:grid-cols-[2fr_1.5fr]{% endif %}" method="post" action="/assets"
         hx-post="/assets" hx-target="#error-add" hx-swap="innerHTML" hx-disabled-elt="find button">
-    <label class="field-label">Nom
+    <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
+    <label class="field-label"><span>Nom<span aria-hidden="true"> *</span></span>
       <input class="field" name="name" placeholder="Livret A" required maxlength="100">
     </label>
     <label class="field-label">Type

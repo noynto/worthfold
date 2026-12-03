@@ -32,10 +32,11 @@
   <h2 id="new-valuation" class="px-2 pb-4 text-title-medium">{% if detail.loan.is_some() %}Corriger le capital restant dû{% else %}Nouvelle valorisation{% endif %}</h2>
   <form class="grid items-end gap-3 md:grid-cols-[1fr_1fr_auto]" method="post" action="/assets/{{ detail.id }}/valuations"
         hx-post="/assets/{{ detail.id }}/valuations" hx-target="#error-valuation" hx-swap="innerHTML" hx-disabled-elt="find button" data-clear-on-success="amount">
-    <label class="field-label">{{ amount_label }}
+    <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
+    <label class="field-label"><span>{{ amount_label }}<span aria-hidden="true"> *</span></span>
       <input class="field" name="amount" inputmode="decimal" placeholder="1 234,56" required>
     </label>
-    <label class="field-label">Date
+    <label class="field-label"><span>Date<span aria-hidden="true"> *</span></span>
       <input class="field" name="valued_on" type="date" value="{{ today_iso }}" max="{{ today_iso }}" required>
     </label>
     <button class="btn-filled">Enregistrer</button>

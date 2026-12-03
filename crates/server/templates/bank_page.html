@@ -90,12 +90,13 @@
   <h2 id="connect-title" class="px-2 pb-1 text-title-medium">{% if connections.is_empty() %}Connecter une banque{% else %}Connecter ou renouveler une banque{% endif %}</h2>
   <p class="px-2 pb-4 text-body-medium text-on-surface-variant">Tu seras envoyé chez ta banque pour donner ton consentement, valable 90 jours. Renouveler une banque déjà connectée garde le rattachement de tes comptes. Le nom doit être celui de la banque chez EnableBanking (en bac à sable : « Mock ASPSP », pays FI).</p>
   <form class="grid items-end gap-3 md:grid-cols-[1fr_6rem_auto]" method="post" action="/bank/connect">
-    <label class="field-label">Banque
+    <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
+    <label class="field-label"><span>Banque<span aria-hidden="true"> *</span></span>
       <input class="field" name="bank_name" required maxlength="100" autocomplete="off" list="bank-choices">
       <datalist id="bank-choices"></datalist>
     </label>
-    <label class="field-label">Pays
-      {# Propose les banques du pays (htmx) ; sans JavaScript, le nom se tape à la main. #}
+    <label class="field-label"><span>Pays
+      {# Propose les banques du pays (htmx) ; sans JavaScript, le nom se tape à la main. #}<span aria-hidden="true"> *</span></span>
       <input class="field" name="country" value="FR" required minlength="2" maxlength="2" autocomplete="off"
              hx-get="/fragments/banks" hx-trigger="load, input changed delay:300ms" hx-target="#bank-choices" hx-swap="innerHTML">
     </label>

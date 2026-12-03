@@ -10,7 +10,8 @@
     <p id="error-edit" role="alert" class="mt-3 rounded-lg bg-error-container px-4 py-3 text-body-medium text-on-error-container empty:hidden"></p>
     <form class="mt-4 grid max-w-md gap-4 px-2" method="post" action="/assets/{{ detail.id }}"
           hx-post="/assets/{{ detail.id }}" hx-target="#error-edit" hx-swap="innerHTML" hx-disabled-elt="find button">
-      <label class="field-label">Nom
+      <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
+      <label class="field-label"><span>Nom<span aria-hidden="true"> *</span></span>
         <input class="field" name="name" value="{{ detail.name }}" required maxlength="100">
       </label>
       <label class="field-label">Type

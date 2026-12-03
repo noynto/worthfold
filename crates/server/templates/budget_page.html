@@ -75,12 +75,13 @@
   <p class="px-2 text-body-medium text-on-surface-variant">Il faut d'abord des catégories de dépense : crée-les sur la page <a href="/categories" class="text-primary hover:underline">Catégories</a>.</p>
   {% else %}
   <form class="grid items-end gap-3 md:grid-cols-[1fr_1fr_auto]" method="post" action="/budget/{{ month_slug }}/envelopes">
+    <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
     <label class="field-label">Catégorie
       <select class="field" name="category_id">
         {% for category in expense_categories %}<option value="{{ category.0 }}">{{ category.1 }}</option>{% endfor %}
       </select>
     </label>
-    <label class="field-label">Plafond mensuel (€)
+    <label class="field-label"><span>Plafond mensuel (€)<span aria-hidden="true"> *</span></span>
       <input class="field" name="limit" inputmode="decimal" placeholder="400" required>
     </label>
     <button class="btn-filled">Fixer</button>
@@ -113,12 +114,13 @@
   <details class="mt-4"{% if savings.is_none() %} open{% endif %}>
     <summary class="state-layer flex min-h-12 cursor-pointer list-none items-center rounded-md px-2 text-title-medium [&::-webkit-details-marker]:hidden">Régler l'épargne</summary>
     <form class="mt-3 grid items-end gap-3 md:grid-cols-2" method="post" action="/budget/{{ month_slug }}/savings">
+      <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
       <label class="field-label">Livret de destination
         <select class="field" name="destination">
           {% for book in savings_books %}<option value="{{ book.0 }}"{% if book.2 %} selected{% endif %}>{{ book.1 }}</option>{% endfor %}
         </select>
       </label>
-      <label class="field-label">Plafond du livret (€)
+      <label class="field-label"><span>Plafond du livret (€)<span aria-hidden="true"> *</span></span>
         <input class="field" name="ceiling" inputmode="decimal" value="{{ ceiling_value }}" required>
       </label>
       <label class="field-label md:col-span-2">Matelas (€), facultatif : laisse vide pour l'évaluer d'après tes dépenses

@@ -19,7 +19,8 @@
   <p class="px-2 text-body-medium text-on-surface-variant">Il faut d'abord une catégorie où ranger les opérations : <a href="/categories/new" class="text-primary hover:underline">crée-la</a>.</p>
   {% else %}
   <form class="grid items-end gap-3 md:grid-cols-2" method="post" action="/categories/rules">
-    <label class="field-label">Le libellé contient
+    <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
+    <label class="field-label"><span>Le libellé contient<span aria-hidden="true"> *</span></span>
       <input class="field" name="pattern" placeholder="carrefour" required maxlength="100">
     </label>
     <label class="field-label">Catégorie

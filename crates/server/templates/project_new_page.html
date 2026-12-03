@@ -14,6 +14,7 @@
 
 <section class="rounded-xl bg-surface-container-low p-4 md:p-6">
   <form class="grid items-end gap-3 md:grid-cols-2" method="post" action="/projects">
+    <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
     <label class="field-label md:col-span-2">Nom
       <input class="field" name="label" placeholder="Voyage au Japon" required>
     </label>
@@ -23,10 +24,10 @@
         <option value="gain">Gain</option>
       </select>
     </label>
-    <label class="field-label">Montant (€)
+    <label class="field-label"><span>Montant (€)<span aria-hidden="true"> *</span></span>
       <input class="field" name="amount" inputmode="decimal" required>
     </label>
-    <label class="field-label">Échéance
+    <label class="field-label"><span>Échéance<span aria-hidden="true"> *</span></span>
       <input class="field" name="due_on" type="date" value="{{ today_iso }}" required>
     </label>
     <label class="field-label">Statut

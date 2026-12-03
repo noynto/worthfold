@@ -16,10 +16,11 @@
 
 <form class="flex flex-col gap-4" method="post" action="/assets/{{ id }}/savings"
       hx-post="/assets/{{ id }}/savings" hx-target="#error-savings" hx-swap="innerHTML" hx-disabled-elt="find button">
+  <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
   <section class="rounded-xl bg-surface-container-low p-4 md:p-6" aria-labelledby="terms-title">
     <h2 id="terms-title" class="px-2 pb-4 text-title-medium">Le livret</h2>
     <div class="grid gap-3 md:grid-cols-2 md:items-start">
-      <label class="field-label">Taux annuel (%)
+      <label class="field-label"><span>Taux annuel (%)<span aria-hidden="true"> *</span></span>
         <input class="field" name="annual_rate" inputmode="decimal" placeholder="1,5" value="{{ rate }}" required>
       </label>
       <label class="field-label">Plafond de dépôt (€)

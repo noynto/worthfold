@@ -16,19 +16,20 @@
 
 <form class="flex flex-col gap-4" method="post" action="/assets/{{ id }}/loan"
       hx-post="/assets/{{ id }}/loan" hx-target="#error-loan" hx-swap="innerHTML" hx-disabled-elt="find button">
+  <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
   <section class="rounded-xl bg-surface-container-low p-4 md:p-6" aria-labelledby="terms-title">
     <h2 id="terms-title" class="px-2 pb-4 text-title-medium">Le crédit</h2>
     <div class="grid gap-3 md:grid-cols-2 md:items-start">
-      <label class="field-label">Capital emprunté (€)
+      <label class="field-label"><span>Capital emprunté (€)<span aria-hidden="true"> *</span></span>
         <input class="field" name="principal" inputmode="decimal" placeholder="200 000" value="{{ principal }}" required>
       </label>
-      <label class="field-label">Taux annuel, hors assurance (%)
+      <label class="field-label"><span>Taux annuel, hors assurance (%)<span aria-hidden="true"> *</span></span>
         <input class="field" name="annual_rate" inputmode="decimal" placeholder="3,5" value="{{ rate }}" required>
       </label>
-      <label class="field-label">Durée (mois)
+      <label class="field-label"><span>Durée (mois)<span aria-hidden="true"> *</span></span>
         <input class="field" name="months" inputmode="numeric" placeholder="240" value="{{ months }}" required>
       </label>
-      <label class="field-label">Première échéance
+      <label class="field-label"><span>Première échéance<span aria-hidden="true"> *</span></span>
         <input class="field" name="first_payment_on" type="date" value="{{ first_payment_on }}" required>
       </label>
       <label class="field-label">Assurance emprunteur par mois (€)

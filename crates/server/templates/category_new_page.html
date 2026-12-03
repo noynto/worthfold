@@ -15,7 +15,8 @@
 <section class="rounded-xl bg-surface-container-low p-4 md:p-6" aria-labelledby="new-title">
   <h2 id="new-title" class="sr-only">Les informations de la catégorie</h2>
   <form class="grid items-end gap-3 md:grid-cols-2" method="post" action="/categories">
-    <label class="field-label">Nom
+    <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
+    <label class="field-label"><span>Nom<span aria-hidden="true"> *</span></span>
       <input class="field" name="name" required maxlength="60">
     </label>
     <label class="field-label">Sens

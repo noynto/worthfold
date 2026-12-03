@@ -120,10 +120,11 @@
       <details class="mt-1">
         <summary class="state-layer inline-flex min-h-12 cursor-pointer list-none items-center rounded-md px-2 text-label-large text-primary [&::-webkit-details-marker]:hidden">Nouveau montant</summary>
         <form class="grid items-end gap-3 pb-2 md:grid-cols-[1fr_1fr_1fr_auto]" method="post" action="/payments/{{ p.id }}/steps">
-          <label class="field-label">À partir du
+          <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
+          <label class="field-label"><span>À partir du<span aria-hidden="true"> *</span></span>
             <input class="field" name="from" type="date" value="{{ today_iso }}" required>
           </label>
-          <label class="field-label">Montant (€)
+          <label class="field-label"><span>Montant (€)<span aria-hidden="true"> *</span></span>
             <input class="field" name="amount" inputmode="decimal" required>
           </label>
           <label class="field-label">Marge (€), facultatif

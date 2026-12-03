@@ -19,12 +19,13 @@
     <p class="mt-3 px-2 text-body-medium text-on-surface-variant">Il faut d'abord un compte bancaire : ajoute-le dans les <a href="/assets" class="text-primary hover:underline">actifs</a>.</p>
     {% else %}
     <form class="mt-3 flex flex-col gap-6" method="post" action="/payments">
+      <p class="text-label-medium text-on-surface-variant md:col-span-full">* Champ obligatoire.</p>
       <fieldset class="grid gap-3 md:grid-cols-2">
         <legend class="px-2 pb-2 text-label-large text-on-surface-variant">Quoi</legend>
-        <label class="field-label">Nom
+        <label class="field-label"><span>Nom<span aria-hidden="true"> *</span></span>
           <input class="field" name="label" placeholder="Salaire" required maxlength="100">
         </label>
-        <label class="field-label">Mot du libellé bancaire
+        <label class="field-label"><span>Mot du libellé bancaire<span aria-hidden="true"> *</span></span>
           <input class="field" name="pattern" placeholder="salaire" required maxlength="100" aria-describedby="pattern-help">
           <span id="pattern-help" class="text-label-medium text-on-surface-variant">Un mot qu'on retrouve dans les relevés : il sert à reconnaître le paiement quand il arrive.</span>
         </label>
@@ -95,7 +96,7 @@
 
       <fieldset class="grid gap-3 md:grid-cols-2">
         <legend class="px-2 pb-2 text-label-large text-on-surface-variant">Combien</legend>
-        <label class="field-label">Montant (€), en positif
+        <label class="field-label"><span>Montant (€), en positif<span aria-hidden="true"> *</span></span>
           <input class="field" name="amount" inputmode="decimal" required>
         </label>
         <label class="field-label">Marge (€), pour une estimation
