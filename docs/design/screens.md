@@ -1,12 +1,12 @@
 # Écrans
 
-Application des [fondations](foundations.md) aux écrans de worthfold. Templates : `crates/server/templates/`.
+Application des [fondations](foundations.md) aux écrans de worthfold. Pour chaque composant, la page officielle de [m3.material.io](https://m3.material.io/components) fait foi (règle dans les fondations). Templates : `crates/server/templates/`.
 
 ## Structure commune (`base.html`)
 
 - Fond `surface`, police Roboto Flex, texte `body-large`.
 - Une colonne centrée (`max-w-3xl`), cartes empilées avec `gap-4`.
-- **Navigation** : cinq destinations, « Accueil » (le tableau de bord), « Actifs », « Budget », « Prévisions » et « Réglages ». Un seul `nav` s'adapte à la largeur (navigation adaptative M3) : sous 768 px, une **barre de navigation** fixée en bas (80 px) ; à partir de 768 px, un **rail de navigation** fixé à gauche (96 px de large). Chaque destination est une icône (SVG en ligne, décorative) dans une pilule de 64 × 32 px, avec son libellé dessous (`label-medium`, en gras pour la page active). La page active porte l'indicateur `secondary-container` et `aria-current="page"` ; la page d'un actif active « Actifs », et chaque page de configuration (Paiements, Projets, Banques, Connexion bancaire, Catégories, Compte) active « Réglages ». Sans JavaScript. Le contenu laisse la place du rail (marge gauche) ou de la barre (marge basse), et la snackbar passe au-dessus de la barre.
+- **Navigation** : cinq destinations, « Accueil » (le tableau de bord), « Actifs », « Budget », « Prévisions » et « Réglages ». Un seul `nav` s'adapte à la largeur (navigation adaptative M3) : sous 768 px, une [**barre de navigation**](https://m3.material.io/components/navigation-bar/guidelines) fixée en bas (80 px) ; à partir de 768 px, un [**rail de navigation**](https://m3.material.io/components/navigation-rail/guidelines) fixé à gauche (96 px de large). Chaque destination est une icône (SVG en ligne, décorative) dans une pilule de 64 × 32 px, avec son libellé dessous (`label-medium`, en gras pour la page active). La page active porte l'indicateur `secondary-container` et `aria-current="page"` ; la page d'un actif active « Actifs », et chaque page de configuration (Paiements, Projets, Banques, Connexion bancaire, Catégories, Compte) active « Réglages ». Sans JavaScript. Le contenu laisse la place du rail (marge gauche) ou de la barre (marge basse), et la snackbar passe au-dessus de la barre.
 
 ## Consulter, parcourir, agir
 
@@ -42,7 +42,7 @@ Un seul objectif par page ([UX](ux.md), règle de charge cognitive) : lien « �
 
 ## Retours communs
 
-**Snackbar** (toutes les pages, `base.html`) : la confirmation d'une action réussie (« Valorisation de 3 300,00 € enregistrée », « « Maison » supprimé »), y compris après une modification ou une suppression qui change de page (message flash), centrée en bas de l'écran, sur `inverse-surface`. Elle entre avec le ressort `spatial-fast`, reste 4 secondes et s'efface seule ; la zone qui l'accueille est permanente et `role="status"`, pour être annoncée par les lecteurs d'écran.
+[**Snackbar**](https://m3.material.io/components/snackbar/specs) (toutes les pages, `base.html`) : la confirmation d'une action réussie (« Valorisation de 3 300,00 € enregistrée », « « Maison » supprimé »), y compris après une modification ou une suppression qui change de page (message flash), centrée en bas de l'écran, sur `inverse-surface`. Elle entre avec le ressort `spatial-fast` et **reste jusqu'à ce qu'on la ferme** (bouton texte « Fermer », un `<dialog open>` non modal, sans JavaScript) ; la zone qui l'accueille est permanente et `role="status"`, pour être annoncée par les lecteurs d'écran.
 
 **Pendant un envoi**, le bouton du formulaire est désactivé (opacité réduite, curseur d'attente).
 
@@ -61,7 +61,7 @@ De haut en bas, l'action principale juste sous la valeur actuelle :
 4. **Historique** (`partials/asset_history.html`) : toutes les valorisations, de la plus récente à la plus ancienne. Chacune montre sa date, sa valeur et l'écart avec la précédente (« +2 450,00 € », en `error` s'il est négatif, « inchangée » s'il est nul). Pour un prêt, un remboursement donne un écart positif : la dette baisse, le patrimoine monte. Vide : « Aucune valorisation pour l'instant : saisis la première ci-dessus ».
    - Chaque ligne a un bouton texte « Supprimer » (`btn-text-error`, nom accessible « Supprimer la valorisation du … ») pour corriger une saisie erronée, avec une confirmation qui cite la date et le montant. Un refus s'affiche en haut de l'historique ; un succès met à jour l'en-tête, l'historique et les sections de gestion sans recharger la page.
 5. **Modifier le nom ou le type** (`partials/asset_manage.html`) : section repliée (`<details>`, secondaire). Quand plusieurs devises sont proposées, la devise s'y ajoute (« Modifier le nom, le type ou la devise ») ; une devise figée s'affiche alors en texte, avec la raison. Pour un compte bancaire, la banque (liste) et le numéro s'y modifient aussi (vides : non renseignés). Après un succès, la page se recharge avec la confirmation.
-6. **Supprimer** : ce qui sera perdu, chiffré et accordé (« son historique : 3 valorisations », « aucune valorisation »), et bouton `btn-outlined-error`, avec confirmation par `hx-confirm` (voir [Web](../tech/web.md#htmx)). Après un succès, retour à la page Actifs, avec la confirmation dans la snackbar.
+6. **Supprimer** : ce qui sera perdu, chiffré et accordé (« son historique : 3 valorisations », « aucune valorisation »), et bouton `btn-outlined-error`, avec confirmation dans une fenêtre de dialogue (voir [Web](../tech/web.md#htmx)). Après un succès, retour à la page Actifs, avec la confirmation dans la snackbar.
 
 En-tête, historique et sections de gestion se rechargent ensemble après une valorisation : le nombre de valorisations annoncé et le verrou de la devise restent justes sans recharger la page.
 
@@ -92,7 +92,7 @@ Page du menu Réglages. De haut en bas :
 
 Pages d'ajout (une par ressource, [UX](ux.md)) : **Nouvelle catégorie** (`/categories/new`, `category_new_page.html`) : le nom, le sens, « Ajouter la catégorie » et « Annuler ». **Nouvelle règle** (`/categories/rules/new`, `rule_new_page.html`) : le motif, la catégorie, « Ajouter la règle » et « Annuler » ; sans catégorie, la page renvoie vers la création d'une catégorie. Chacune a un lien « ← Catégories » ; un refus la rouvre avec le message, un succès revient à la liste.
 
-Sur la page des opérations d'un compte, chaque ligne porte désormais, sous la date, le libellé et le montant, une liste de catégories (présélectionnée) et un bouton tonal « Classer ». Sans catégorie créée, la page renvoie vers la page Catégories. Un bouton texte d'erreur « Supprimer » (avec confirmation) retire l'opération, par exemple un doublon.
+Sur la page des opérations d'un compte, chaque ligne montre la date, le libellé, la source et la catégorie, et le montant ; un bouton texte « Actions » déplie (`<details>`, sans JavaScript) la liste des catégories avec le bouton tonal « Classer », et le bouton texte d'erreur « Supprimer » (avec confirmation) qui retire l'opération, par exemple un doublon. Sans catégorie créée, la page renvoie vers la page Catégories.
 
 ## Budget (`budget_page.html`)
 
@@ -100,7 +100,7 @@ Un mois à la fois, dans l'adresse. De haut en bas :
 
 1. **Navigation de mois** : « ← Mois précédent » et, sauf pour le mois en cours, « Mois suivant → » (boutons texte, sans JavaScript), puis le titre « Budget · octobre 2026 ».
 2. **Ce qu'il reste du mois** (`xl-increased`) : le résultat en grand (`display-medium`, `error` s'il est négatif), puis les revenus et les dépenses. Si des opérations n'ont pas de catégorie, une phrase le dit (couleur `tertiary`) et renvoie vers les comptes.
-3. **Enveloppes** : une ligne par catégorie avec « dépensé sur plafond », la jauge (`meter`, `tertiary` quand l'enveloppe est proche, `error` quand elle est dépassée), l'état écrit (« Reste 120,00 € », « Dépassé de 50,00 € », « · proche du plafond ») et un bouton texte « Retirer » avec confirmation. Vide : « Aucune enveloppe ce mois-là ».
+3. **Enveloppes** : une ligne par catégorie avec « dépensé sur plafond », la jauge (`meter`, voir [indicateurs de progression](https://m3.material.io/components/progress-indicators/overview), `tertiary` quand l'enveloppe est proche, `error` quand elle est dépassée), l'état écrit (« Reste 120,00 € », « Dépassé de 50,00 € », « · proche du plafond ») et un bouton texte « Retirer » avec confirmation. Vide : « Aucune enveloppe ce mois-là ».
 4. **Fixer un plafond** : la catégorie de dépense, le plafond, le bouton plein « Fixer ». Il précise que le plafond vaut à partir de ce mois.
 5. **Épargne** (`xl-increased`) : la suggestion en titre (« Verse 500,00 € sur Livret A » ou « Rien à verser ») et son explication, les soldes (comptes courants, livret), le **matelas** et d'où il vient (« évalué : le mois le plus cher des 3 derniers mois complets… » ou « fixé par toi »), puis le rappel que worthfold ne déplace pas d'argent. Le réglage (livret, plafond, matelas facultatif) est dans une section repliée, ouverte tant que rien n'est réglé. Règles : [Budget et épargne](../specs/budget.md).
 

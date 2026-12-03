@@ -1,6 +1,6 @@
 # Expérience utilisateur
 
-Ce document dit **comment l'application se comporte** : pour qui, pour quoi faire, et selon quelles règles. L'apparence est décrite dans les [fondations](foundations.md) et les [écrans](screens.md) ; la protection des données dans [Sécurité](../tech/security.md).
+Ce document dit **comment l'application se comporte** : pour qui, pour quoi faire, et selon quelles règles. Le comportement des composants suit les [recommandations de Material 3](https://m3.material.io/components) (voir la règle dans les [fondations](foundations.md#référence-officielle--m3materialio)). L'apparence est décrite dans les [fondations](foundations.md) et les [écrans](screens.md) ; la protection des données dans [Sécurité](../tech/security.md).
 
 ## Pour qui, pour quoi faire
 
@@ -40,10 +40,12 @@ Chaque carte a au plus une action mise en avant ; les autres s'effacent.
 
 ## 2. Chaque action a un retour visible
 
+Référence M3 : [snackbar](https://m3.material.io/components/snackbar/guidelines).
+
 L'utilisateur sait toujours ce qui se passe, dans les trois temps d'une action :
 
 - **Pendant** : le bouton est désactivé et le curseur indique l'attente (`hx-disabled-elt`) ; un double clic n'envoie pas deux fois.
-- **Après un succès** : un message bref le confirme (snackbar M3, en bas de l'écran, qui disparaît seule) et ce qui a changé se met à jour sous les yeux. Si l'action change de page, la confirmation la suit (message flash).
+- **Après un succès** : un message bref le confirme (snackbar M3, en bas de l'écran, qui reste jusqu'à ce qu'on la ferme, M3 jugeant inaccessible un message qui disparaît seul) et ce qui a changé se met à jour sous les yeux. Si l'action change de page, la confirmation la suit (message flash).
 - **Après un refus** : le message apparaît sous le formulaire concerné, pas ailleurs.
 
 ## 3. Prévenir plutôt que corriger
@@ -54,6 +56,8 @@ L'utilisateur sait toujours ce qui se passe, dans les trois temps d'une action :
 - Une saisie libre est acceptée sous toutes ses formes raisonnables (`1 234,56`, `1234.56`).
 
 ## 4. Des messages dans les mots de l'utilisateur
+
+Référence M3 : [conception du contenu](https://m3.material.io/foundations/content-design/overview).
 
 Un message dit **ce qui ne va pas et comment corriger**, en français courant.
 
@@ -69,7 +73,9 @@ Après un refus, ce qui a été tapé reste en place, pour corriger sans tout re
 
 ## 6. Les actions destructives se confirment et annoncent leurs conséquences
 
-Avant une suppression : ce qui sera perdu, chiffré et accordé (« et ses 3 valorisations », jamais « valorisation(s) »), et le fait que c'est définitif. Le bouton est séparé des actions courantes.
+Référence M3 : [boîtes de dialogue](https://m3.material.io/components/dialogs/guidelines), [boutons](https://m3.material.io/components/buttons/guidelines).
+
+Avant une suppression : ce qui sera perdu, chiffré et accordé (« et ses 3 valorisations », jamais « valorisation(s) »), et le fait que c'est définitif. Le bouton est séparé des actions courantes. La confirmation est une **fenêtre de dialogue** (`popover` natif, centrée, fond voilé) avec le message et deux boutons : « Annuler » puis l'action, nommée par son verbe (« Supprimer », « Retirer »). Elle fonctionne **sans JavaScript** : sans elle, le formulaire ne s'envoie pas. Un refus du serveur s'affiche dans la fenêtre.
 
 ## 7. L'essentiel d'abord, le détail à la demande
 
@@ -84,6 +90,8 @@ Une valeur de patrimoine n'a de sens qu'avec sa date. Chaque valeur affiche la d
 Une liste ou un graphique vide explique pourquoi il est vide et ce qu'il faut faire pour le remplir, plutôt que de laisser un trou.
 
 ## 10. Cohérence et accessibilité
+
+Référence M3 : [conception accessible](https://m3.material.io/foundations/accessible-design/overview).
 
 Les mêmes gestes produisent les mêmes effets partout (un formulaire se comporte toujours de la même façon), et les règles d'accessibilité des [fondations](foundations.md#accessibilité) s'appliquent : contrastes, focus visible, cibles de 48 px, libellés, `role="alert"` et `role="status"`.
 

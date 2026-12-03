@@ -94,7 +94,7 @@ Une action qui modifie des données est toujours un `POST`, jamais un `GET`.
 - **Configuration** (`<meta name="htmx-config">` de `base.html`) : une réponse 422 ou 500 est affichée dans la cible (c'est un message d'erreur), une réponse 204 ne change rien.
 - **Pages composées** : le handler d'une page n'appelle qu'un cas d'usage. Une information d'un autre cas d'usage se charge par un fragment (`hx-get`, `hx-trigger="load"`) avec un squelette `animate-pulse` à sa forme : c'est le cas du graphique. Sans JavaScript, le graphique est remplacé par `<noscript><object data="/net-worth/chart.svg">`.
 - **Fragments qui se rechargent** : le total, la liste des actifs et le graphique écoutent l'événement `worth-changed` (`hx-trigger="worth-changed from:body"`, `hx-swap="outerHTML"`). Chaque fragment est rendu par le même template que la page (`{% include "partials/…" %}`) et porte lui-même ses attributs htmx, pour continuer d'écouter après remplacement. Sur la page d'un actif, l'en-tête, l'historique et les sections de gestion sont séparés par le formulaire de valorisation : chacun redemande le même fragment (`/fragments/assets/{id}`) et n'en garde que sa partie (`hx-select="#asset-header"`, `#asset-history`, `#asset-manage`).
-- **Confirmation** : `hx-confirm` sur le formulaire de suppression (boîte du navigateur).
+- **Confirmation** : une fenêtre `popover` (attribut HTML, sans JavaScript, prise en charge par les navigateurs depuis 2024) ouverte par un bouton `popovertarget`, classe `confirm-dialog`. Le formulaire de suppression est **dans** la fenêtre : il porte le message, une zone d'erreur (cible htmx, 422) et deux boutons, « Annuler » (`popovertargetaction="hide"`) et l'action. Le bouton qui envoie ne peut pas aussi fermer la fenêtre (un bouton d'envoi ignore `popovertarget`) : elle reste ouverte jusqu'au rechargement de la page ou du fragment qui suit un succès. Plus de `hx-confirm`.
 
 ## Formulaires
 
@@ -115,7 +115,7 @@ Une valorisation ne recharge donc jamais la page : seuls le total, la liste et l
 
 ## Catégories
 
-Les formulaires des pages Catégories et d'ajout, et le classement d'une opération sont des formulaires classiques, **sans htmx** : un succès redirige avec une confirmation en message flash, un refus rouvre la page avec `?error=`. Les deux suppressions (catégorie, règle) utilisent htmx pour demander une confirmation (`hx-confirm`) ; un refus s'affiche sous le titre de la page (`#error-categories`) et un succès redirige (`HX-Redirect`).
+Les formulaires des pages Catégories et d'ajout, et le classement d'une opération sont des formulaires classiques, **sans htmx** : un succès redirige avec une confirmation en message flash, un refus rouvre la page avec `?error=`. Les deux suppressions (catégorie, règle) demandent une confirmation dans une fenêtre de dialogue et envoient par htmx ; un refus s'affiche dans la fenêtre et un succès redirige (`HX-Redirect`).
 
 ## Paiements
 
@@ -123,7 +123,7 @@ Le formulaire d'ajout est classique, **sans htmx** : tous les champs arrivent en
 
 ## Budget
 
-Le mois est dans l'adresse (`/budget/2026-10`) : un refus de formulaire revient sur le même mois. Les formulaires sont classiques, **sans htmx** (succès : redirection avec message flash ; refus : `?error=`), sauf le retrait d'une enveloppe, qui demande confirmation par `hx-confirm`. Les navigations vers le mois précédent et suivant sont de simples liens (le mois suivant n'est proposé que jusqu'au mois en cours).
+Le mois est dans l'adresse (`/budget/2026-10`) : un refus de formulaire revient sur le même mois. Les formulaires sont classiques, **sans htmx** (succès : redirection avec message flash ; refus : `?error=`), sauf le retrait d'une enveloppe, qui demande confirmation dans une fenêtre de dialogue. Les navigations vers le mois précédent et suivant sont de simples liens (le mois suivant n'est proposé que jusqu'au mois en cours).
 
 La jauge d'une enveloppe est un `<progress>` natif, coloré par les classes `meter`, `meter-near` et `meter-over` (`app.css`).
 

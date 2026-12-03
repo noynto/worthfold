@@ -58,6 +58,7 @@ Détails dans [Développement](docs/tech/development.md).
 5. **L'historique ne s'écrase jamais** : une valorisation s'ajoute, elle ne remplace pas la précédente.
 6. **Pas de HTML ni de JavaScript construits par concaténation** : tout passe par un template, qui échappe les valeurs.
 7. **Jetons du design system uniquement** : couleurs par rôle M3, tailles, arrondis et mouvements déclarés dans `app.css` ; jamais de valeur arbitraire.
+8. **Material 3 : la documentation officielle fait foi.** Avant de concevoir, d'ajouter ou de modifier un composant ou un style, lire sa page sur [m3.material.io](https://m3.material.io/) (specs et guidelines), s'y conformer, et en mettre le lien dans la documentation de `docs/design/` (voir [Interface](docs/design/foundations.md#référence-officielle--m3materialio)).
 
 ## Documentation
 
@@ -76,7 +77,7 @@ Détails dans [Développement](docs/tech/development.md).
 
 | Document | Contenu |
 |---|---|
-| [Interface (fondations)](docs/design/foundations.md) | Interface utilisateur, design system Material 3 Expressive : couleurs et contrastes, typographie, formes, mouvement, états, composants, accessibilité, audit |
+| [Interface (fondations)](docs/design/foundations.md) | Interface utilisateur, design system Material 3 Expressive, avec les liens vers les pages officielles de m3.material.io : couleurs et contrastes, typographie, formes, mouvement, états, composants, accessibilité, audit |
 | [Expérience utilisateur](docs/design/ux.md) | Pour qui et pour quoi, parcours principaux, douze règles de comportement (retours, prévention des erreurs, messages, fraîcheur et origine des données…), audits |
 | [Écrans](docs/design/screens.md) | Application aux écrans : navigation, tableau de bord, Actifs, Opérations, Catégories, Budget, Paiements, Prévisions, Banque, graphique |
 
