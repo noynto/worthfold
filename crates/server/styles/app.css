@@ -312,8 +312,13 @@
   0% { opacity: 0; transform: translateY(16px); }
   100% { opacity: 1; transform: translateY(0); }
 }
-@keyframes snackbar-static {
-  100% { visibility: hidden; }
+
+/* Fenêtre de confirmation d'une suppression : une boîte de dialogue M3 basique, faite d'un `popover` natif (HTML, sans
+ * JavaScript) : centrée, surface `surface-container-high`, coins xl, texte, deux boutons texte alignés à droite
+ * (annuler, puis l'action destructive). Échap ou un clic à côté la ferme. Le fond est voilé (scrim `on-surface` à 32 %). */
+@utility confirm-dialog {
+  @apply m-auto w-full max-w-xs rounded-xl border-0 bg-surface-container-high p-6 text-on-surface shadow-lg;
+  &::backdrop { background-color: color-mix(in srgb, var(--color-on-surface) 32%, transparent); }
 }
 
 /* Libellé au-dessus d'un champ. */

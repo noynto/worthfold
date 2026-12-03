@@ -56,11 +56,19 @@
           <button class="btn-text" aria-label="Descendre {{ row.label }} dans la priorité">Descendre</button>
         </form>
         {% endif %}
-        <form method="post" action="/projects/{{ row.id }}/delete"
-              hx-post="/projects/{{ row.id }}/delete" hx-target="#error-projects" hx-swap="innerHTML" hx-disabled-elt="find button"
-              hx-confirm="{{ row.delete_confirm }}">
-          <button class="btn-text-error" aria-label="Supprimer le projet {{ row.label }}">Supprimer</button>
-        </form>
+        <button type="button" class="btn-text-error" aria-label="Supprimer le projet {{ row.label }}" popovertarget="confirm-projects-{{row.id}}-delete">Supprimer</button>
+        <div id="confirm-projects-{{row.id}}-delete" popover class="confirm-dialog">
+          <form method="post" action="/projects/{{ row.id }}/delete"
+                hx-post="/projects/{{ row.id }}/delete" hx-target="#error-confirm-projects-{{row.id}}-delete" hx-swap="innerHTML" hx-disabled-elt="find button">
+            <p class="text-body-medium">{{ row.delete_confirm }}</p>
+            <p id="error-confirm-projects-{{row.id}}-delete" role="alert" class="mt-3 rounded-lg bg-error-container px-4 py-3 text-body-medium text-on-error-container empty:hidden"></p>
+            <div class="mt-6 flex justify-end gap-2">
+              <button type="button" class="btn-text" popovertarget="confirm-projects-{{row.id}}-delete" popovertargetaction="hide">Annuler</button>
+              <button class="btn-text-error">Supprimer</button>
+            </div>
+          </form>
+        </div>
+
       </div>
       <details class="mt-1 pl-10">
         <summary class="state-layer inline-flex min-h-12 cursor-pointer list-none items-center rounded-md px-2 text-label-large text-primary [&::-webkit-details-marker]:hidden">Opérations rattachées ({{ row.linked.len() }})</summary>

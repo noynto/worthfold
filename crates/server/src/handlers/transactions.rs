@@ -34,6 +34,8 @@ struct TransactionRow {
     id: String,
     /// La catégorie actuelle, pour présélectionner la liste.
     category_id: String,
+    /// Son nom, montré sur la ligne (les actions sont repliées).
+    category_name: Option<String>,
     date: String,
     label: String,
     amount: String,
@@ -85,6 +87,11 @@ pub async fn get_transactions_page(
         Err(e) => return technical_page(e),
     };
     let total = output.transactions.len();
+    let category_names: std::collections::HashMap<String, String> = output
+        .categories
+        .iter()
+        .map(|c| (c.id.to_string(), c.name.clone()))
+        .collect();
     let rows = output
         .transactions
         .iter()
@@ -96,6 +103,10 @@ pub async fn get_transactions_page(
                 .as_ref()
                 .map(ToString::to_string)
                 .unwrap_or_default(),
+            category_name: t
+                .category_id
+                .as_ref()
+                .and_then(|c| category_names.get(c.as_str()).cloned()),
             date: date_label(t.booked_on),
             label: t.label.clone(),
             amount: format::money(&t.amount),
