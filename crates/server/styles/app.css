@@ -183,11 +183,20 @@
 
 /* Bouton M3 Expressive : pilule au repos, qui se resserre à l'appui (morphing de forme, ressort rapide). */
 @utility btn {
-  @apply state-layer inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-label-large;
+  @apply state-layer inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-label-large;
   transition: border-radius 360ms var(--ease-spatial-fast);
-  &:active { border-radius: var(--radius-md); }
-  /* Pendant l'envoi (hx-disabled-elt) : pas de double envoi, et le curseur indique l'attente. */
-  &:disabled { opacity: 0.6; cursor: progress; }
+  /* M3, petit bouton : 40 px de haut, 16 px de marge, 8 px de rayon à l'appui. La zone qui reçoit le clic
+     fait 48 px de haut (cible minimale), sans agrandir le bouton. */
+  &:active { border-radius: var(--radius-sm); }
+  &::before { content: ""; position: absolute; inset: -4px 0; }
+  /* Pendant l'envoi (hx-disabled-elt) : pas de double envoi, et le curseur indique l'attente.
+   * État désactivé M3 : contenu `on-surface` à 38 %, conteneur `on-surface` à 10 % (sauf bouton sans fond). */
+  &:disabled {
+    cursor: progress;
+    color: color-mix(in srgb, var(--color-on-surface) 38%, transparent);
+    background-color: color-mix(in srgb, var(--color-on-surface) 10%, transparent);
+  }
+  &:disabled::after { opacity: 0; }
 }
 @utility btn-filled {
   @apply btn bg-primary text-on-primary;
@@ -197,20 +206,23 @@
 }
 @utility btn-outlined-error {
   @apply btn border border-error text-error;
+  &:disabled { background-color: transparent; border-color: color-mix(in srgb, var(--color-on-surface) 12%, transparent); }
 }
 /* Bouton texte M3 : une action secondaire, sans fond. */
 @utility btn-text {
   @apply btn px-3 text-primary;
+  &:disabled { background-color: transparent; }
 }
 /* Bouton texte M3, destructif : pour une action secondaire répétée dans une liste (supprimer une ligne). */
 @utility btn-text-error {
   @apply btn px-3 text-error;
+  &:disabled { background-color: transparent; }
 }
 
 /* Jauge d'une enveloppe : un <progress> natif (les lecteurs d'écran en annoncent la valeur), coloré par jetons.
  * L'état (« Dépassé de 50 € ») est aussi écrit : la couleur ne porte jamais seule l'information. */
 @utility meter {
-  @apply block h-2 w-full overflow-hidden rounded-full;
+  @apply block h-1 w-full overflow-hidden rounded-full;
   appearance: none;
   border: 0;
   background-color: var(--color-surface-container-highest);
@@ -223,7 +235,7 @@
 
 /* Champ « outlined » M3 : contour `outline` (contraste ≥ 3:1), coins xs, contour `primary` de 2 px au focus. */
 @utility field {
-  @apply min-h-12 w-full min-w-0 rounded-xs border border-outline bg-transparent px-4 text-body-large text-on-surface;
+  @apply min-h-14 w-full min-w-0 rounded-xs border border-outline bg-transparent px-4 text-body-large text-on-surface;
   transition: border-color 150ms var(--ease-effects), box-shadow 150ms var(--ease-effects);
   &::placeholder { color: var(--color-on-surface-variant); }
   &:hover { border-color: var(--color-on-surface); }
